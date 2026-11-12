@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ImgImport — AI File Host</title>
+
+<style>
+:root {
+    --bg: #080b14;
+    --panel: #111827;
+    --panel2: #151e30;
+    --border: rgba(148,163,184,.15);
+    --text: #edf2ff;
+    --muted: #8492aa;
+    --blue: #619cff;
+    --purple: #a78bfa;
+    --green: #36d399;
+    --red: #fb7185;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    min-height: 100vh;
+    background:
+        radial-gradient(ellipse at 15% 0%, rgba(76,100,255,.16), transparent 42%),
+        radial-gradient(ellipse at 90% 20%, rgba(168,85,247,.12), transparent 38%),
+        var(--bg);
+    color: var(--text);
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+}
+
+button, input, textarea {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+    border: 0;
+}
+
+header {
+    height: 76px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(8,11,20,.8);
+    backdrop-filter: blur(18px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 5%;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+}
+
+.logo {
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg,#397bff,#a855f7);
+    box-shadow: 0 0 25px rgba(99,102,241,.35);
+    font-size: 21px;
+    font-weight: 900;
+}
+
+.brand h1 {
+    font-size: 19px;
+    letter-spacing: -.6px;
+}
+
+.brand small {
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 2px;
+}
+
+.status {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.dot {
+    width: 8px;
+    height: 8px;
+    background: var(--green);
+    border-radius: 50%;
+    box-shadow: 0 0 12px var(--green);
+}
+
+main {
+    max-width: 1450px;
+    margin: auto;
+    padding: 48px 5%;
+}
+
+.hero {
+    margin-bottom: 34px;
+}
+
+.eyebrow {
+    color: var(--blue);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-size: 11px;
+    font-weight: 800;
+    margin-bottom: 13px;
+}
+
+.hero h2 {
+    font-size: clamp(32px,5vw,49px);
+    letter-spacing: -2px;
+    line-height: 1.12;
+}
+
+.gradient {
+    background: linear-gradient(90deg,#60a5fa,#c084fc);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+}
+
+.hero p {
+    color: var(--muted);
+    margin-top: 13px;
+    line-height: 1.7;
+    max-width: 650px;
+    font-size: 14px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: minmax(0,1.1fr) minmax(320px,.9fr);
+    gap: 22px;
+    align-items: start;
+}
+
+.panel {
+    background: linear-gradient(145deg,rgba(21,30,48,.96),rgba(13,19,32,.96));
+    border: 1px solid var(--border);
+    border-radius: 19px;
+    padding: 23px;
+    box-shadow: 0 15px 50px rgba(0,0,0,.16);
+    min-width: 0;
+}
+
+.panel + .panel {
+    margin-top: 22px;
+}
+
+.panel-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 19px;
+}
+
+.panel-title h3 {
+    font-size: 15px;
+    letter-spacing: -.3px;
+}
+
+.panel-title span {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.dropzone {
+    border: 1px dashed rgba(96,165,250,.48);
+    border-radius: 15px;
+    background: rgba(59,130,246,.045);
+    min-height: 205px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    text-align: center;
+    padding: 24px;
+    transition: .2s;
+}
+
+.dropzone.dragover {
+    border-color: var(--purple);
+    background: rgba(168,85,247,.13);
+    transform: scale(1.01);
+}
+
+.upload-icon {
+    font-size: 37px;
+    filter: drop-shadow(0 0 15px rgba(96,165,250,.6));
+}
+
+.dropzone strong {
+    font-size: 15px;
+}
+
+.dropzone p {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.button {
+    padding: 11px 17px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 750;
+    transition: .2s;
+}
+
+.button:hover {
+    filter: brightness(1.15);
+    transform: translateY(-1px);
+}
+
+.primary {
+    color: white;
+    background: linear-gradient(110deg,#397bff,#8255e8);
+    box-shadow: 0 5px 20px rgba(80,110,255,.2);
+}
+
+.secondary {
+    background: rgba(148,163,184,.12);
+    color: var(--text);
+    border: 1px solid var(--border);
+}
+
+.danger {
+    color: var(--red);
+    background: rgba(251,113,133,.1);
+}
+
+.upload-info {
+    margin-top: 16px;
+}
+
+.progress-track {
+    height: 6px;
+    background: rgba(148,163,184,.12);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-top: 10px;
+}
+
+.progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg,#397bff,#c084fc);
+    border-radius: inherit;
+    transition: width .15s;
+}
+
+.small-text {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.file-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    max-height: 370px;
+    overflow-y: auto;
+}
+
+.file-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background: rgba(255,255,255,.025);
+    border: 1px solid transparent;
+    border-radius: 11px;
+    transition: .2s;
+}
+
+.file-item:hover,
+.file-item.selected {
+    border-color: rgba(96,165,250,.4);
+    background: rgba(59,130,246,.08);
+}
+
+.file-icon {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    background: rgba(96,165,250,.12);
+    border-radius: 10px;
+}
+
+.file-details {
+    min-width: 0;
+    flex: 1;
+}
+
+.file-details strong {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+}
+
+.file-details small {
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.file-actions {
+    display: flex;
+    gap: 5px;
+}
+
+.icon-button {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: rgba(148,163,184,.09);
+    color: var(--muted);
+}
+
+.icon-button:hover {
+    color: white;
+    background: rgba(96,165,250,.2);
+}
+
+.preview {
+    width: 100%;
+    min-height: 150px;
+    max-height: 320px;
+    border-radius: 12px;
+    background: #080b14;
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    margin-bottom: 17px;
+}
+
+.preview img {
+    max-width: 100%;
+    max-height: 320px;
+    object-fit: contain;
+}
+
+.preview-placeholder {
+    color: var(--muted);
+    font-size: 12px;
+    padding: 30px;
+    text-align: center;
+}
+
+label {
+    display: block;
+    color: #c2cee2;
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+textarea, input {
+    width: 100%;
+    background: rgba(3,7,18,.55);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    outline: none;
+    font-size: 12px;
+    transition: .2s;
+}
+
+textarea:focus, input:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(96,165,250,.1);
+}
+
+textarea {
+    resize: vertical;
+    min-height: 105px;
+    line-height: 1.6;
+}
+
+.field {
+    margin-bottom: 16px;
+}
+
+.model-row {
+    display: flex;
+    gap: 10px;
+}
+
+.model-row input {
+    flex: 1;
+}
+
+.model-row button {
+    white-space: nowrap;
+}
+
+.ai-button {
+    width: 100%;
+    padding: 14px;
+    font-size: 13px;
+    margin-top: 4px;
+}
+
+.description {
+    margin-top: 18px;
+    padding: 16px;
+    background: rgba(3,7,18,.45);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    display: none;
+}
+
+.description h4 {
+    color: var(--green);
+    font-size: 12px;
+    margin-bottom: 12px;
+}
+
+.description p {
+    white-space: pre-wrap;
+    line-height: 1.8;
+    color: #cbd5e1;
+    font-size: 12px;
+}
+
+.description-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+}
+
+.empty {
+    text-align: center;
+    padding: 30px 10px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.toast {
+    position: fixed;
+    bottom: 25px;
+    right: 25px;
+    background: #18243a;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 19px;
+    font-size: 12px;
+    box-shadow: 0 10px 40px #0008;
+    opacity: 0;
+    transform: translateY(15px);
+    pointer-events: none;
+    transition: .25s;
+    z-index: 30;
+    max-width: 85vw;
+}
+
+.toast.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+footer {
+    padding: 28px 5%;
+    text-align: center;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+}
+
+@media(max-width:900px) {
+    .grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media(max-width:550px) {
+    header {
+        padding: 0 5%;
+    }
+
+    main {
+        padding-top: 32px;
+    }
+
+    .panel {
+        padding: 17px;
+    }
+
+    .file-actions .icon-button {
+        width: 27px;
+    }
+
+    .status {
+        font-size: 10px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="brand">
+        <div class="logo">I</div>
+        <div>
+            <h1>ImgImport</h1>
+            <small>AI File Host & Vision Studio</small>
+        </div>
+    </div>
+
+    <div class="status">
+        <span class="dot" id="statusDot"></span>
+        <span id="serverStatus">Connecting...</span>
+    </div>
+</header>
+
+<main>
+
+    <section class="hero">
+        <div class="eyebrow">IMGIMPORT / AI WORKSPACE</div>
+        <h2>Upload files.<br><span class="gradient">Let AI see them.</span></h2>
+        <p>
+            A personal file hosting dashboard powered by Flask,
+            Ollama and Moondream. Upload your files, inspect images
+            and generate AI descriptions using your own prompts.
+        </p>
+    </section>
+
+    <div class="grid">
+
+        <section>
+
+            <div class="panel">
+
+                <div class="panel-title">
+                    <h3>01 / Upload files</h3>
+                    <span>HOST STORAGE</span>
+                </div>
+
+                <div class="dropzone" id="dropzone">
+
+                    <div class="upload-icon">⇧</div>
+
+                    <strong>Drop your files here</strong>
+
+                    <p>Or browse your device to select files</p>
+
+                    <button class="button primary"
+                        onclick="document.getElementById('fileInput').click()">
+                        Browse files
+                    </button>
+
+                    <p>Multiple files supported · Maximum 1 GB per request</p>
+
+                </div>
+
+                <input type="file" id="fileInput" multiple hidden>
+
+                <div class="upload-info">
+
+                    <div style="display:flex;justify-content:space-between">
+                        <span class="small-text" id="uploadStatus">
+                            Waiting for files
+                        </span>
+
+                        <span class="small-text" id="uploadPercent">
+                            0%
+                        </span>
+                    </div>
+
+                    <div class="progress-track">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="panel">
+
+                <div class="panel-title">
+                    <h3>02 / File manager</h3>
+                    <span id="fileCount">0 FILES</span>
+                </div>
+
+                <div class="file-list" id="fileList">
+                    <div class="empty">Loading files...</div>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <section>
+
+            <div class="panel">
+
+                <div class="panel-title">
+                    <h3>03 / AI Vision Engine</h3>
+                    <span>OLLAMA + VLM</span>
+                </div>
+
+                <div class="field">
+                    <label>UPLOAD IMAGE</label>
+                    <input type="file" id="aiImageInput" accept="image/jpeg,image/png" hidden>
+                    <button class="button secondary" type="button" onclick="document.getElementById('aiImageInput').click()">
+                        Upload Image
+                    </button>
+                </div>
+
+                <div class="preview" id="preview">
+                    <div class="preview-placeholder">
+                        Select an uploaded image to preview it
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label>SELECTED IMAGE</label>
+                    <input id="selectedFile"
+                        readonly
+                        placeholder="No image selected">
+                </div>
+
+                <div class="field">
+                    <label>OLLAMA MODEL</label>
+
+                    <div class="model-row">
+                        <input id="modelInput" value="moondream"
+                            placeholder="Model name">
+
+                        <button class="button secondary"
+                            onclick="checkModels()">
+                            Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label>YOUR AI PROMPT</label>
+
+                    <textarea id="promptInput">Describe this image in detail. Identify every visible object, its color, the environment, background, composition and lighting.</textarea>
+                </div>
+
+                <button class="button primary ai-button"
+                    id="describeButton"
+                    onclick="askMoondream()">
+                    ✦ Ask Moondream
+                </button>
+
+                <div class="description" id="descriptionBox">
+
+                    <h4>✦ AI GENERATED DESCRIPTION</h4>
+
+                    <p id="descriptionText"></p>
+
+                    <div class="description-footer">
+
+                        <span class="small-text" id="descriptionMeta"></span>
+
+                        <button class="button secondary"
+                            id="reportButton"
+                            onclick="downloadReport()">
+                            Download TXT
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </div>
+
+</main>
+
+<footer>
+    ImgImport v0.2.0 · Flask Backend · Ollama Vision Engine
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+
+let selectedFilename = null;
+let currentReport = null;
+let currentDescription = null;
+let currentFiles = [];
+
+const dropzone = document.getElementById("dropzone");
+const fileInput = document.getElementById("fileInput");
+
+
+function toast(message) {
+
+    const element = document.getElementById("toast");
+
+    element.textContent = message;
+    element.classList.add("show");
+
+    setTimeout(() => {
+        element.classList.remove("show");
+    }, 3000);
+}
+
+
+async function api(url, options = {}) {
+
+    const response = await fetch(url, options);
+
+    const result = await response.json();
+
+    if (!response.ok) {
+        throw new Error(result.error || "Request failed");
+    }
+
+    return result;
+}
+
+
+// =============================================
+// SERVER STATUS
+// =============================================
+
+async function checkStatus() {
+
+    const dot = document.getElementById("statusDot");
+    const label = document.getElementById("serverStatus");
+
+    try {
+
+        const result = await api("/api/status");
+
+        if (result.ollama) {
+
+            dot.style.background = "#36d399";
+            dot.style.boxShadow = "0 0 12px #36d399";
+
+            label.textContent = "Server + Ollama online";
+
+        } else {
+
+            dot.style.background = "#fbbf24";
+            dot.style.boxShadow = "0 0 12px #fbbf24";
+
+            label.textContent = "Server online · Ollama offline";
+        }
+
+    } catch {
+
+        dot.style.background = "#fb7185";
+        dot.style.boxShadow = "0 0 12px #fb7185";
+
+        label.textContent = "Server offline";
+    }
+}
+
+
+// =============================================
+// FILE UPLOAD
+// =============================================
+
+function uploadFiles(files) {
+
+    if (!files.length) return;
+
+    const formData = new FormData();
+
+    for (const file of files) {
+        formData.append("files", file);
+    }
+
+    const xhr = new XMLHttpRequest();
+
+    xhr.open("POST", "/api/upload");
+
+    document.getElementById("uploadStatus").textContent =
+        "Uploading files...";
+
+    xhr.upload.onprogress = event => {
+
+        if (!event.lengthComputable) return;
+
+        const percent = Math.round(
+            event.loaded / event.total * 100
+        );
+
+        document.getElementById("progressFill").style.width =
+            percent + "%";
+
+        document.getElementById("uploadPercent").textContent =
+            percent + "%";
+    };
+
+    xhr.onload = async () => {
+
+        let result;
+
+        try {
+            result = JSON.parse(xhr.responseText);
+        } catch {
+            toast("Invalid server response");
+            return;
+        }
+
+        if (xhr.status >= 200 && xhr.status < 300) {
+
+            document.getElementById("uploadStatus").textContent =
+                "Upload complete";
+
+            toast(result.count + " file(s) uploaded successfully");
+            await loadFiles();
+
+            const uploadedImage = result.uploaded.find(file =>
+                ["jpg", "jpeg", "png"].includes(
+                    file.stored_name.toLowerCase().split(".").pop()
+                )
+            );
+
+            if (uploadedImage) {
+                selectFile(uploadedImage.stored_name);
+            }
+            loadFiles();
+
+        } else {
+
+            document.getElementById("uploadStatus").textContent =
+                "Upload failed";
+
+            toast(result.error || "Upload failed");
+        }
+
+        fileInput.value = "";
+    };
+
+    xhr.onerror = () => {
+        toast("Network error during upload");
+    };
+
+    xhr.send(formData);
+}
+
+
+document.getElementById("aiImageInput").addEventListener("change", event => {
+    uploadFiles(event.target.files);
+    event.target.value = "";
+});
+
+fileInput.addEventListener("change", event => {
+    uploadFiles(event.target.files);
+});
+
+
+dropzone.addEventListener("dragover", event => {
+
+    event.preventDefault();
+
+    dropzone.classList.add("dragover");
+});
+
+
+dropzone.addEventListener("dragleave", () => {
+
+    dropzone.classList.remove("dragover");
+});
+
+
+dropzone.addEventListener("drop", event => {
+
+    event.preventDefault();
+
+    dropzone.classList.remove("dragover");
+
+    uploadFiles(event.dataTransfer.files);
+});
+
+
+// =============================================
+// FILE MANAGER
+// =============================================
+
+function formatSize(bytes) {
+
+    if (bytes < 1024) return bytes + " B";
+
+    if (bytes < 1024 * 1024) {
+        return (bytes / 1024).toFixed(1) + " KB";
+    }
+
+    if (bytes < 1024 * 1024 * 1024) {
+        return (bytes / 1024 / 1024).toFixed(2) + " MB";
+    }
+
+    return (bytes / 1024 / 1024 / 1024).toFixed(2) + " GB";
+}
+
+
+function fileIcon(extension) {
+
+    const icons = {
+        ".jpg": "🖼",
+        ".jpeg": "🖼",
+        ".png": "🖼",
+        ".mp4": "🎬",
+        ".zip": "📦",
+        ".pdf": "📄",
+        ".txt": "📝",
+        ".py": "🐍",
+        ".js": "📜"
+    };
+
+    return icons[extension] || "📁";
+}
+
+
+async function loadFiles() {
+
+    try {
+
+        const result = await api("/api/files");
+
+        currentFiles = result.files;
+
+        const list = document.getElementById("fileList");
+
+        document.getElementById("fileCount").textContent =
+            result.count + " FILES";
+
+        list.replaceChildren();
+
+        if (!result.files.length) {
+
+            list.innerHTML =
+                '<div class="empty">Your host is empty. Upload something!</div>';
+
+            return;
+        }
+
+        for (const file of result.files) {
+
+            const item = document.createElement("div");
+
+            item.className = "file-item";
+
+            if (file.name === selectedFilename) {
+                item.classList.add("selected");
+            }
+
+            const icon = document.createElement("div");
+            icon.className = "file-icon";
+            icon.textContent = fileIcon(file.extension);
+
+            const details = document.createElement("div");
+            details.className = "file-details";
+
+            const name = document.createElement("strong");
+            name.textContent = file.name;
+
+            const size = document.createElement("small");
+            size.textContent = formatSize(file.size);
+
+            details.append(name, size);
+
+            const actions = document.createElement("div");
+            actions.className = "file-actions";
+
+            const select = document.createElement("button");
+            select.className = "icon-button";
+            select.title = "Select file";
+            select.textContent = "◉";
+
+            select.onclick = () => selectFile(file.name);
+
+            const download = document.createElement("button");
+            download.className = "icon-button";
+            download.title = "Download";
+            download.textContent = "↓";
+
+            download.onclick = () => {
+                window.location.href =
+                    "/api/download/" + encodeURIComponent(file.name);
+            };
+
+            const remove = document.createElement("button");
+            remove.className = "icon-button";
+            remove.title = "Delete";
+            remove.textContent = "×";
+
+            remove.onclick = () => deleteFile(file.name);
+
+            actions.append(select, download, remove);
+
+            item.append(icon, details, actions);
+
+            list.appendChild(item);
+        }
+
+    } catch (error) {
+
+        toast(error.message);
+    }
+}
+
+
+// =============================================
+// IMAGE PREVIEW
+// =============================================
+
+function selectFile(filename) {
+
+    selectedFilename = filename;
+
+    currentDescription = null;
+    currentReport = null;
+
+    document.getElementById("selectedFile").value = filename;
+
+    document.getElementById("descriptionBox").style.display = "none";
+
+    const extension = filename.toLowerCase().split(".").pop();
+
+    const imageExtensions = ["jpg", "jpeg", "png"];
+
+    const preview = document.getElementById("preview");
+
+    preview.replaceChildren();
+
+    if (imageExtensions.includes(extension)) {
+
+        const image = document.createElement("img");
+
+        image.src = "/api/preview/" + encodeURIComponent(filename);
+
+        image.alt = "Selected image preview";
+
+        image.onerror = () => {
+            preview.textContent = "Preview unavailable";
+        };
+
+        preview.appendChild(image);
+
+    } else {
+
+        const placeholder = document.createElement("div");
+
+        placeholder.className = "preview-placeholder";
+
+        placeholder.textContent =
+            "This file cannot be previewed as an image.";
+
+        preview.appendChild(placeholder);
+    }
+
+    loadFiles();
+}
+
+
+// =============================================
+// FILE DELETION
+// =============================================
+
+async function deleteFile(filename) {
+
+    if (!confirm("Delete " + filename + "?")) return;
+
+    try {
+
+        await api(
+            "/api/delete/" + encodeURIComponent(filename),
+            { method: "DELETE" }
+        );
+
+        if (selectedFilename === filename) {
+
+            selectedFilename = null;
+
+            document.getElementById("selectedFile").value = "";
+
+            document.getElementById("preview").innerHTML =
+                '<div class="preview-placeholder">Select an uploaded image to preview it</div>';
+
+            document.getElementById("descriptionBox").style.display =
+                "none";
+        }
+
+        toast("File deleted");
+
+        loadFiles();
+
+    } catch (error) {
+
+        toast(error.message);
+    }
+}
+
+
+// =============================================
+// OLLAMA MODEL LIST
+// =============================================
+
+async function checkModels() {
+
+    try {
+
+        const result = await api("/api/models");
+
+        if (!result.models.length) {
+            toast("No Ollama models installed");
+            return;
+        }
+
+        const choice = prompt(
+            "Installed Ollama models:\n\n" +
+            result.models.join("\n") +
+            "\n\nEnter the exact model name:",
+            document.getElementById("modelInput").value
+        );
+
+        if (choice) {
+            document.getElementById("modelInput").value = choice.trim();
+        }
+
+    } catch (error) {
+
+        toast("Cannot retrieve Ollama models: " + error.message);
+    }
+}
+
+
+// =============================================
+// ASK MOONDREAM
+// =============================================
+
+async function askMoondream() {
+
+    if (!selectedFilename) {
+        toast("Select an image first");
+        return;
+    }
+
+    const prompt = document.getElementById("promptInput").value.trim();
+
+    const model = document.getElementById("modelInput").value.trim();
+
+    if (!prompt || !model) {
+        toast("Enter a prompt and model name");
+        return;
+    }
+
+    const button = document.getElementById("describeButton");
+
+    button.disabled = true;
+    button.textContent = "◌ Moondream is thinking...";
+
+    document.getElementById("descriptionBox").style.display = "none";
+
+    try {
+
+        const result = await api("/api/describe", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                filename: selectedFilename,
+                prompt: prompt,
+                model: model
+            })
+        });
+
+        currentDescription = result.description;
+        currentReport = result.report;
+
+        document.getElementById("descriptionText").textContent =
+            result.description;
+
+        document.getElementById("descriptionMeta").textContent =
+            result.model + " · " +
+            result.processing_time.toFixed(2) + " seconds";
+
+        document.getElementById("descriptionBox").style.display =
+            "block";
+
+        toast("AI description generated and saved!");
+
+    } catch (error) {
+
+        toast("AI error: " + error.message);
+
+    } finally {
+
+        button.disabled = false;
+        button.textContent = "✦ Ask Moondream";
+    }
+}
+
+
+// =============================================
+// DOWNLOAD TXT REPORT
+// =============================================
+
+function downloadReport() {
+
+    if (!currentReport) return;
+
+    window.location.href =
+        "/api/descriptions/" + encodeURIComponent(currentReport);
+}
+
+
+// =============================================
+// INITIALIZATION
+// =============================================
+
+async function initialize() {
+
+    await checkStatus();
+
+    await loadFiles();
+
+    await checkModels().catch(() => {});
+
+}
+
+initialize();
+
+setInterval(checkStatus, 15000);
+
+</script>
+
+</body>
+</html>

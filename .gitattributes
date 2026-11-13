@@ -1,2 +1,5 @@
+version https://git-lfs.github.com/spec/v1
+oid sha256:e2a50e5c6f5032f30f2128a3513057e68c4ddda539138e33c0cde96b8ae4d750
+size 242
 *.onnx filter=lfs diff=lfs merge=lfs -text
 *.pt filter=lfs diff=lfs merge=lfs -text

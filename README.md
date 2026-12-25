@@ -3,7 +3,7 @@
 
 <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=800&size=38&pause=1000&color=38BDF8&center=true&vCenter=true&width=750&height=75&lines=PyIMAnalisys;Local+AI+Image+Analysis;Python+%2B+OpenCV+%2B+Ollama" alt="PyIMAnalisys animated title" />
 
-### A lightweight, locally hosted AI image analysis workstation.
+### A light (if used withount optional installs), locally hosted AI image analysis workstation.
 
 <p>
   <img src="https://img.shields.io/badge/Python-3.x-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python"/>
@@ -21,9 +21,9 @@
 
 <br/>
 
-**Analyze images. Ask questions. Generate AI descriptions.**
+**You can: Analyze images. Track Objects. Generate Descriptions :).**
 
-Powered by Python, OpenCV, Flask and Ollama.
+Powered by Python, OpenCV, Flask and Ollama, and, more!.
 
 </div>
 
@@ -35,17 +35,21 @@ Powered by Python, OpenCV, Flask and Ollama.
 
 </div>
 
-## ✨ About
+## ❓ About
 
-**PyIMAnalisys** is a lightweight Python-based image analysis application that combines a Flask web interface, OpenCV image processing and locally hosted Vision Language Models through Ollama.
+**PyIMAnalisys** is a lightweight Python-based image analysis toolkit that combines a Flask web interface that is slop-coded by AI cuz i was lazybones, OpenCV image processing and locally hosted Vision Language Models through an Ollama Server.
 
-It provides a convenient environment for uploading images, managing files, previewing visual content and generating AI-powered descriptions using customizable prompts.
+It provides a convenient environment (The Web SLOP i was talking) for uploading images, managing files, previewing visual content and generating local model image questions using customizable prompts, Tracking object, and humans using CLI (Not live tho), and in 0.2.0, where i provided, a not so good live Interface, totally slop coded again.
 
-Instead of relying on external cloud AI services, PyIMAnalisys can use a locally running Ollama instance with a compatible vision-language model.
+Instead of relying on external cloud AI services, PyIMAnalisys can use a locally running Ollama instance with a compatible vision-language model, same for hand-tracking, face-tracking, object tracking and more,it uses YOLO, and MediaPipe (from Google).
 
 The goal is simple:
 
-> Make AI-powered image analysis accessible through a lightweight, self-hosted Python application.
+> Make local model image analysis accessible through a light-medium, self-hosted Python toolkit that runs on you CLI.
+
+When i was  coding this app (i did only some of the python coding, while AI did the whole Job):
+> it was a simple vision.py that kept failing over and Over , while ONE single image succeeded, and it was only object tracking
+> But thanks to ME BEING AN NERD  i did all that bugfixing and developed more tools, using GPT
 
 ## 🚀 Features
 
@@ -54,14 +58,14 @@ The goal is simple:
 | 📤 Image Upload | Upload images through a browser interface |
 | 🗂️ File Manager | Browse and manage uploaded files |
 | 🖼️ Image Preview | Preview selected images |
-| 🧠 AI Vision | Analyze images using compatible VLMs |
+| 💾 Local AI Model Vision | Analyze images using compatible VLMs |
 | 💬 Custom Prompts | Ask the AI specific questions about images |
-| ⚡ Local Inference | Use Ollama for locally hosted AI inference |
+| ⚡ Local Inference | Use Ollama Or Other Service for locally hosted AI inference |
 | 🔄 Model Selection | Specify the vision model used for analysis |
 | 🐍 Python Backend | Flask-based application architecture |
 | 🎨 Web Interface | Browser-based dashboard |
 
-## 🧠 How It Works
+## ❓ How It Works
 
 <div align="center">
 
@@ -72,7 +76,7 @@ flowchart TD
     C --> D["Image Upload"]
     D --> E["Image Storage"]
     E --> F["OpenCV Processing"]
-    F --> G["Ollama API"]
+    F --> G["Local Service API"]
     G --> H["Vision Language Model"]
     H --> I["AI Description"]
     I --> B
@@ -117,18 +121,18 @@ PyIMAnalisys is designed around a deliberately small dependency stack.
 
 ### Dependency philosophy
 
-No unnecessarily complicated frontend stack is required.
+No "Never asked for" complicated frontend stack is used or required.
 
-No React, Vue, Angular or Node.js runtime is needed for the core application.
+No React, Vue (Fue), Angular or Node.js runtime is needed for the core application.
 
-The backend is Python-based, and the interface runs directly in a web browser.
+The backend is Python-based, and the interface runs directly in CLI or web.
 
 ## ⚙️ Installation
 
 ### 1. Clone the repository
 
 ```bash
-git clone <YOUR_REPOSITORY_URL>
+git clone https://github.com/Francesco12o/PyIMAnalisys.git
 cd PyIMAnalisys
 ```
 
@@ -288,7 +292,7 @@ This provides several advantages:
 
 Because AI image analysis shouldn't require a huge software stack.
 
-PyIMAnalisys focuses on a simple combination:
+PyIMAnalisys focuses on a simple combination (if not updated to 0.2.1):
 
 <div align="center">
 
@@ -297,7 +301,7 @@ PyIMAnalisys focuses on a simple combination:
 <img src="https://img.shields.io/badge/OpenCV-Image%20Tools-purple?style=for-the-badge&logo=opencv"/>
 <img src="https://img.shields.io/badge/Ollama-AI%20Inference-white?style=for-the-badge&logo=ollama"/>
 
-### Small dependencies. Local AI. Powerful image analysis.
+### Light dependencies. Local AI. Powerful image analysis.
 
 </div>
 

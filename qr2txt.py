@@ -27,7 +27,6 @@ from datetime import datetime
 
 
 class QR2TXT:
-
     def __init__(self):
         self.detector = cv2.QRCodeDetector()
         self.detected = set()
@@ -44,7 +43,9 @@ class QR2TXT:
             cv2.resize(gray, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC),
             cv2.resize(gray, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC),
             cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1],
-            cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 31, 5)
+            cv2.adaptiveThreshold(
+                gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 31, 5
+            ),
         ]
 
         for candidate in attempts:
@@ -53,7 +54,8 @@ class QR2TXT:
                 if success and decoded:
                     results = [
                         (text, points[i] if points is not None else None)
-                        for i, text in enumerate(decoded) if text
+                        for i, text in enumerate(decoded)
+                        if text
                     ]
                     if results:
                         return results
@@ -73,29 +75,18 @@ class QR2TXT:
         results = self.decode(image)
 
         for text, points in results:
-
             if points is not None:
                 polygon = np.asarray(points, dtype=np.int32)
 
                 if polygon.ndim == 3:
                     polygon = polygon.reshape((-1, 2))
 
-                cv2.polylines(
-                    image,
-                    [polygon],
-                    True,
-                    (0, 255, 0),
-                    3
-                )
+                cv2.polylines(image, [polygon], True, (0, 255, 0), 3)
 
             if text not in self.detected:
                 self.detected.add(text)
 
-                prefix = (
-                    f"[FRAME {frame_number}]"
-                    if frame_number is not None
-                    else "[QR]"
-                )
+                prefix = f"[FRAME {frame_number}]" if frame_number is not None else "[QR]"
 
                 print(f"\n{prefix} QR CODE DETECTED")
                 print(f"Text: {text}")
@@ -183,36 +174,19 @@ class QR2TXT:
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="PyIMAnalisys QR2TXT - QR Code to Text"
-    )
+    parser = argparse.ArgumentParser(description="PyIMAnalisys QR2TXT - QR Code to Text")
 
     mode = parser.add_mutually_exclusive_group(required=True)
 
     mode.add_argument("-I", "--image", help="Scan an image")
     mode.add_argument("-V", "--video", help="Scan a video")
-    mode.add_argument(
-        "--camera",
-        action="store_true",
-        help="Scan using webcam"
-    )
+    mode.add_argument("--camera", action="store_true", help="Scan using webcam")
 
-    parser.add_argument(
-        "-o", "--output",
-        help="Save extracted text to a file"
-    )
+    parser.add_argument("-o", "--output", help="Save extracted text to a file")
 
-    parser.add_argument(
-        "--save-image",
-        action="store_true",
-        help="Save annotated image"
-    )
+    parser.add_argument("--save-image", action="store_true", help="Save annotated image")
 
-    parser.add_argument(
-        "--camera-index",
-        type=int,
-        default=0
-    )
+    parser.add_argument("--camera-index", type=int, default=0)
 
     args = parser.parse_args()
 

@@ -39,10 +39,7 @@ LABELS = ROOT / "models/sign_language/american/class_names.txt"
 
 INPUT_SIZE = 96
 
-VIDEO_EXTENSIONS = {
-    ".mp4", ".avi", ".mov", ".mkv",
-    ".webm", ".mpeg", ".mpg", ".m4v"
-}
+VIDEO_EXTENSIONS = {".mp4", ".avi", ".mov", ".mkv", ".webm", ".mpeg", ".mpg", ".m4v"}
 
 LETTERS = list("abcdefghijklmnopqrstuvwxyz")
 
@@ -50,6 +47,7 @@ LETTERS = list("abcdefghijklmnopqrstuvwxyz")
 # ============================================================
 # TERMINAL
 # ============================================================
+
 
 def info(message):
     print(f"[ASL2TXT] {message}")
@@ -63,32 +61,24 @@ def error(message):
 # MODEL
 # ============================================================
 
-class ASLModel:
 
+class ASLModel:
     def __init__(self, model_path, labels_path):
 
         if not Path(model_path).is_file():
-            raise FileNotFoundError(
-                f"ONNX model not found: {model_path}"
-            )
+            raise FileNotFoundError(f"ONNX model not found: {model_path}")
 
         if not Path(labels_path).is_file():
-            raise FileNotFoundError(
-                f"Labels not found: {labels_path}"
-            )
+            raise FileNotFoundError(f"Labels not found: {labels_path}")
 
         self.labels = [
             x.strip().lower()
-            for x in Path(labels_path).read_text(
-                encoding="utf-8"
-            ).replace("\n", "").split(",")
+            for x in Path(labels_path).read_text(encoding="utf-8").replace("\n", "").split(",")
             if x.strip()
         ]
 
         if len(self.labels) != 26:
-            raise ValueError(
-                f"Expected 26 labels, received {len(self.labels)}"
-            )
+            raise ValueError(f"Expected 26 labels, received {len(self.labels)}")
 
         info("Loading ONNX model using OpenCV DNN...")
 
@@ -103,9 +93,7 @@ class ASLModel:
     def predict(self, image):
 
         if image.shape != (INPUT_SIZE, INPUT_SIZE, 3):
-            raise ValueError(
-                f"Expected 96x96x3 input, got {image.shape}"
-            )
+            raise ValueError(f"Expected 96x96x3 input, got {image.shape}")
 
         tensor = image.astype(np.float32)
         tensor = np.expand_dims(tensor, axis=0)
@@ -117,9 +105,7 @@ class ASLModel:
         scores = np.asarray(output, dtype=np.float32).reshape(-1)
 
         if len(scores) != len(self.labels):
-            raise RuntimeError(
-                f"Expected 26 outputs, received {len(scores)}"
-            )
+            raise RuntimeError(f"Expected 26 outputs, received {len(scores)}")
 
         # Softmax
         scores -= np.max(scores)
@@ -129,18 +115,15 @@ class ASLModel:
 
         index = int(np.argmax(probabilities))
 
-        return (
-            self.labels[index],
-            float(probabilities[index])
-        )
+        return (self.labels[index], float(probabilities[index]))
 
 
 # ============================================================
 # OPENCV-ONLY PREPROCESSING FALLBACK
 # ============================================================
 
-def preprocess_frame(frame):
 
+def preprocess_frame(frame):
     """
     Experimental preprocessing.
 
@@ -158,10 +141,7 @@ def preprocess_frame(frame):
     margin_x = int(width * 0.15)
     margin_y = int(height * 0.10)
 
-    image = image[
-        margin_y:height - margin_y,
-        margin_x:width - margin_x
-    ]
+    image = image[margin_y : height - margin_y, margin_x : width - margin_x]
 
     if image.size == 0:
         return None
@@ -174,25 +154,17 @@ def preprocess_frame(frame):
     new_w = max(1, int(w * scale))
     new_h = max(1, int(h * scale))
 
-    resized = cv2.resize(
-        image,
-        (new_w, new_h),
-        interpolation=cv2.INTER_AREA
-    )
+    resized = cv2.resize(image, (new_w, new_h), interpolation=cv2.INTER_AREA)
 
     canvas = np.zeros((180, 180, 3), dtype=np.uint8)
 
     x = (180 - new_w) // 2
     y = (180 - new_h) // 2
 
-    canvas[y:y + new_h, x:x + new_w] = resized
+    canvas[y : y + new_h, x : x + new_w] = resized
 
     # Model input.
-    result = cv2.resize(
-        canvas,
-        (INPUT_SIZE, INPUT_SIZE),
-        interpolation=cv2.INTER_AREA
-    )
+    result = cv2.resize(canvas, (INPUT_SIZE, INPUT_SIZE), interpolation=cv2.INTER_AREA)
 
     return result
 
@@ -201,8 +173,8 @@ def preprocess_frame(frame):
 # TEMPORAL RECOGNITION
 # ============================================================
 
-class TextDecoder:
 
+class TextDecoder:
     def __init__(self, history=8, threshold=0.75, hold=8):
 
         self.history = deque(maxlen=history)
@@ -226,10 +198,7 @@ class TextDecoder:
         if not self.history:
             return False
 
-        stable = max(
-            set(self.history),
-            key=self.history.count
-        )
+        stable = max(set(self.history), key=self.history.count)
 
         if stable == self.last_letter:
             self.streak += 1
@@ -266,6 +235,7 @@ class TextDecoder:
 # IMAGE RECOGNITION
 # ============================================================
 
+
 def recognize_image(path, model, args):
 
     frame = cv2.imread(str(path))
@@ -298,7 +268,7 @@ def recognize_image(path, model, args):
             cv2.FONT_HERSHEY_SIMPLEX,
             1,
             (0, 255, 0) if accepted else (0, 0, 255),
-            2
+            2,
         )
 
         cv2.imshow("ASL2TXT Image", preview)
@@ -312,6 +282,7 @@ def recognize_image(path, model, args):
 # VIDEO RECOGNITION
 # ============================================================
 
+
 def recognize_video(source, model, args):
 
     capture = cv2.VideoCapture(source)
@@ -319,11 +290,7 @@ def recognize_video(source, model, args):
     if not capture.isOpened():
         raise RuntimeError(f"Cannot open video: {source}")
 
-    decoder = TextDecoder(
-        history=args.smoothing,
-        threshold=args.confidence,
-        hold=args.hold
-    )
+    decoder = TextDecoder(history=args.smoothing, threshold=args.confidence, hold=args.hold)
 
     fps = capture.get(cv2.CAP_PROP_FPS)
 
@@ -335,7 +302,6 @@ def recognize_video(source, model, args):
     info("Video recognition started.")
 
     while True:
-
         success, frame = capture.read()
 
         if not success:
@@ -360,7 +326,7 @@ def recognize_video(source, model, args):
             cv2.FONT_HERSHEY_SIMPLEX,
             1,
             (0, 255, 0),
-            2
+            2,
         )
 
         cv2.putText(
@@ -370,7 +336,7 @@ def recognize_video(source, model, args):
             cv2.FONT_HERSHEY_SIMPLEX,
             0.7,
             (255, 255, 255),
-            2
+            2,
         )
 
         cv2.putText(
@@ -380,11 +346,10 @@ def recognize_video(source, model, args):
             cv2.FONT_HERSHEY_SIMPLEX,
             0.7,
             (0, 255, 255),
-            2
+            2,
         )
 
         if args.display:
-
             cv2.imshow("ASL2TXT Video", frame)
 
             key = cv2.waitKey(delay) & 0xFF
@@ -417,118 +382,60 @@ def recognize_video(source, model, args):
 # ESPEAK
 # ============================================================
 
+
 def speak(text, voice):
 
     if not text.strip():
         return
 
-    executable = (
-        shutil.which("espeak-ng")
-        or shutil.which("espeak")
-    )
+    executable = shutil.which("espeak-ng") or shutil.which("espeak")
 
     if not executable:
         error("eSpeak is not installed.")
         print(text)
         return
 
-    subprocess.run(
-        [executable, "-v", voice, text],
-        check=False
-    )
+    subprocess.run([executable, "-v", voice, text], check=False)
 
 
 # ============================================================
 # ARGUMENTS
 # ============================================================
 
+
 def arguments():
 
-    parser = argparse.ArgumentParser(
-        description="ASL2TXT - OpenCV 5 ONNX recognition"
-    )
+    parser = argparse.ArgumentParser(description="ASL2TXT - OpenCV 5 ONNX recognition")
 
     source = parser.add_mutually_exclusive_group()
 
-    source.add_argument(
-        "-I",
-        "--input",
-        help="Input image or video"
-    )
+    source.add_argument("-I", "--input", help="Input image or video")
 
-    source.add_argument(
-        "-V",
-        "--video",
-        help="Video input"
-    )
+    source.add_argument("-V", "--video", help="Video input")
 
-    parser.add_argument(
-        "--camera",
-        action="store_true",
-        help="Use webcam"
-    )
+    parser.add_argument("--camera", action="store_true", help="Use webcam")
 
-    parser.add_argument(
-        "-rawtext",
-        action="store_true",
-        help="Print plain recognized text"
-    )
+    parser.add_argument("-rawtext", action="store_true", help="Print plain recognized text")
 
-    parser.add_argument(
-        "-espeak",
-        action="store_true",
-        help="Speak recognized text"
-    )
+    parser.add_argument("-espeak", action="store_true", help="Speak recognized text")
 
-    parser.add_argument(
-        "--voice",
-        default="en-us"
-    )
+    parser.add_argument("--voice", default="en-us")
 
-    parser.add_argument(
-        "--confidence",
-        type=float,
-        default=0.75
-    )
+    parser.add_argument("--confidence", type=float, default=0.75)
 
-    parser.add_argument(
-        "--smoothing",
-        type=int,
-        default=8
-    )
+    parser.add_argument("--smoothing", type=int, default=8)
 
-    parser.add_argument(
-        "--hold",
-        type=int,
-        default=8
-    )
+    parser.add_argument("--hold", type=int, default=8)
 
-    parser.add_argument(
-        "--camera-index",
-        type=int,
-        default=0
-    )
+    parser.add_argument("--camera-index", type=int, default=0)
 
-    parser.add_argument(
-        "--no-display",
-        action="store_true"
-    )
+    parser.add_argument("--no-display", action="store_true")
 
-    parser.add_argument(
-        "--no-mirror",
-        dest="mirror",
-        action="store_false"
-    )
+    parser.add_argument("--no-mirror", dest="mirror", action="store_false")
 
-    parser.add_argument(
-        "--model",
-        default=str(MODEL)
-    )
+    parser.add_argument("--model", default=str(MODEL))
 
-    parser.add_argument(
-        "--labels",
-        default=str(LABELS)
-    )
+    parser.add_argument("--labels", default=str(LABELS))
 
     return parser.parse_args()
 
@@ -536,6 +443,7 @@ def arguments():
 # ============================================================
 # MAIN
 # ============================================================
+
 
 def main():
 
@@ -549,10 +457,7 @@ def main():
 
     args.display = not args.no_display
 
-    model = ASLModel(
-        args.model,
-        args.labels
-    )
+    model = ASLModel(args.model, args.labels)
 
     source = args.video or args.input
 
@@ -564,31 +469,18 @@ def main():
         info("No input supplied. Starting webcam.")
 
     if isinstance(source, str):
-
         path = Path(source)
 
         if not path.is_file():
             sys.exit(f"Input file does not exist: {source}")
 
         if path.suffix.lower() not in VIDEO_EXTENSIONS:
-            result = recognize_image(
-                path,
-                model,
-                args
-            )
+            result = recognize_image(path, model, args)
         else:
-            result = recognize_video(
-                str(path),
-                model,
-                args
-            )
+            result = recognize_video(str(path), model, args)
 
     else:
-        result = recognize_video(
-            source,
-            model,
-            args
-        )
+        result = recognize_video(source, model, args)
 
     if args.rawtext:
         print(result)

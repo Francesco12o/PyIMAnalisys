@@ -24,11 +24,7 @@ DEFAULT_HOST = "http://localhost:11434"
 DEFAULT_OUTPUT = "descriptions"
 DEFAULT_TIMEOUT = 600
 
-SUPPORTED_FORMATS = {
-    ".jpg",
-    ".jpeg",
-    ".png"
-}
+SUPPORTED_FORMATS = {".jpg", ".jpeg", ".png"}
 
 DEFAULT_PROMPT = """
 Analyze this image and describe it in detail.
@@ -48,7 +44,6 @@ Only describe what is actually visible.
 
 
 class Terminal:
-
     CYAN = "\033[96m"
     GREEN = "\033[92m"
     YELLOW = "\033[93m"
@@ -73,7 +68,6 @@ class Terminal:
 
 
 class OllamaClient:
-
     def __init__(self, host, timeout):
 
         self.host = host.rstrip("/")
@@ -86,22 +80,13 @@ class OllamaClient:
         headers = {}
 
         if payload is not None:
-
             data = json.dumps(payload).encode("utf-8")
 
             headers["Content-Type"] = "application/json"
 
-        request = urllib.request.Request(
-            self.host + endpoint,
-            data=data,
-            headers=headers
-        )
+        request = urllib.request.Request(self.host + endpoint, data=data, headers=headers)
 
-        with urllib.request.urlopen(
-            request,
-            timeout=self.timeout
-        ) as response:
-
+        with urllib.request.urlopen(request, timeout=self.timeout) as response:
             return json.loads(response.read())
 
     def connect(self):
@@ -112,54 +97,29 @@ class OllamaClient:
 
         result = self.connect()
 
-        return [
-            model["name"]
-            for model in result.get("models", [])
-        ]
+        return [model["name"] for model in result.get("models", [])]
 
     def describe(self, image_path, model, prompt):
 
-        image_data = base64.b64encode(
-            image_path.read_bytes()
-        ).decode("ascii")
+        image_data = base64.b64encode(image_path.read_bytes()).decode("ascii")
 
         payload = {
-
             "model": model,
-
-            "messages": [
-                {
-                    "role": "user",
-                    "content": prompt,
-                    "images": [image_data]
-                }
-            ],
-
-            "stream": False
+            "messages": [{"role": "user", "content": prompt, "images": [image_data]}],
+            "stream": False,
         }
 
-        result = self.request(
-            "/api/chat",
-            payload
-        )
+        result = self.request("/api/chat", payload)
 
-        return result.get(
-            "message", {}
-        ).get(
-            "content", ""
-        ).strip()
+        return result.get("message", {}).get("content", "").strip()
 
 
 class ModelSelector:
-
     @staticmethod
     def choose(models):
 
         if not models:
-
-            raise RuntimeError(
-                "No Ollama models are installed."
-            )
+            raise RuntimeError("No Ollama models are installed.")
 
         print()
         print("=" * 60)
@@ -167,32 +127,23 @@ class ModelSelector:
         print("=" * 60)
 
         for index, model in enumerate(models, 1):
-
             print(f" [{index}] {model}")
 
         print("=" * 60)
 
         while True:
-
             try:
-
-                choice = input(
-                    "Select model number: "
-                ).strip()
+                choice = input("Select model number: ").strip()
 
                 if choice.lower() in ("q", "quit", "exit"):
-
                     return None
 
                 index = int(choice)
 
                 if 1 <= index <= len(models):
-
                     selected = models[index - 1]
 
-                    Terminal.success(
-                        f"Selected: {selected}"
-                    )
+                    Terminal.success(f"Selected: {selected}")
 
                     return selected
 
@@ -203,62 +154,31 @@ class ModelSelector:
 
 
 class DescriptionEngine:
-
-    def __init__(
-        self,
-        client,
-        model,
-        output_dir
-    ):
+    def __init__(self, client, model, output_dir):
 
         self.client = client
         self.model = model
 
         self.output_dir = Path(output_dir)
 
-        self.output_dir.mkdir(
-            parents=True,
-            exist_ok=True
-        )
+        self.output_dir.mkdir(parents=True, exist_ok=True)
 
-    def save_txt(
-        self,
-        image_path,
-        description,
-        elapsed
-    ):
+    def save_txt(self, image_path, description, elapsed):
 
-        destination = (
-            self.output_dir /
-            f"{image_path.stem}.txt"
-        )
+        destination = self.output_dir / f"{image_path.stem}.txt"
 
-        with destination.open(
-            "w",
-            encoding="utf-8"
-        ) as file:
-
-            file.write(
-                "ImgDescript - AI Image Description\n"
-            )
+        with destination.open("w", encoding="utf-8") as file:
+            file.write("ImgDescript - AI Image Description\n")
 
             file.write("=" * 60 + "\n\n")
 
-            file.write(
-                f"Image: {image_path.name}\n"
-            )
+            file.write(f"Image: {image_path.name}\n")
 
-            file.write(
-                f"Model: {self.model}\n"
-            )
+            file.write(f"Model: {self.model}\n")
 
-            file.write(
-                f"Date: {time.strftime('%Y-%m-%d %H:%M:%S')}\n"
-            )
+            file.write(f"Date: {time.strftime('%Y-%m-%d %H:%M:%S')}\n")
 
-            file.write(
-                f"Processing time: {elapsed:.2f} seconds\n"
-            )
+            file.write(f"Processing time: {elapsed:.2f} seconds\n")
 
             file.write("\n" + "=" * 60 + "\n\n")
 
@@ -273,50 +193,30 @@ class DescriptionEngine:
         image_path = Path(image_path)
 
         if not image_path.is_file():
-
-            Terminal.error(
-                f"Image not found: {image_path}"
-            )
+            Terminal.error(f"Image not found: {image_path}")
 
             return False
 
         if image_path.suffix.lower() not in SUPPORTED_FORMATS:
-
-            Terminal.error(
-                f"Unsupported format: {image_path.suffix}"
-            )
+            Terminal.error(f"Unsupported format: {image_path.suffix}")
 
             return False
 
-        Terminal.info(
-            f"Image: {image_path}"
-        )
+        Terminal.info(f"Image: {image_path}")
 
-        Terminal.info(
-            f"Model: {self.model}"
-        )
+        Terminal.info(f"Model: {self.model}")
 
-        Terminal.info(
-            "Sending image to Ollama..."
-        )
+        Terminal.info("Sending image to Ollama...")
 
         start = time.time()
 
         try:
-
-            description = self.client.describe(
-                image_path,
-                self.model,
-                prompt
-            )
+            description = self.client.describe(image_path, self.model, prompt)
 
             elapsed = time.time() - start
 
             if not description:
-
-                raise RuntimeError(
-                    "The model returned an empty description."
-                )
+                raise RuntimeError("The model returned an empty description.")
 
             print()
             print("=" * 60)
@@ -327,33 +227,19 @@ class DescriptionEngine:
             print()
             print("=" * 60)
 
-            destination = self.save_txt(
-                image_path,
-                description,
-                elapsed
-            )
+            destination = self.save_txt(image_path, description, elapsed)
 
-            Terminal.success(
-                f"TXT saved: {destination}"
-            )
+            Terminal.success(f"TXT saved: {destination}")
 
-            Terminal.info(
-                f"Processing time: {elapsed:.2f}s"
-            )
+            Terminal.info(f"Processing time: {elapsed:.2f}s")
 
             return True
 
         except urllib.error.HTTPError as error:
-
-            Terminal.error(
-                f"Ollama HTTP error: {error.code}"
-            )
+            Terminal.error(f"Ollama HTTP error: {error.code}")
 
             try:
-                details = error.read().decode(
-                    "utf-8",
-                    errors="replace"
-                )
+                details = error.read().decode("utf-8", errors="replace")
 
                 if details:
                     print(details)
@@ -364,7 +250,6 @@ class DescriptionEngine:
             return False
 
         except Exception as error:
-
             Terminal.error(str(error))
 
             return False
@@ -374,24 +259,18 @@ class DescriptionEngine:
         directory = Path(directory)
 
         if not directory.is_dir():
-
-            Terminal.error(
-                f"Directory not found: {directory}"
-            )
+            Terminal.error(f"Directory not found: {directory}")
 
             return 1
 
         images = sorted(
-            path for path in directory.iterdir()
-            if path.is_file()
-            and path.suffix.lower() in SUPPORTED_FORMATS
+            path
+            for path in directory.iterdir()
+            if path.is_file() and path.suffix.lower() in SUPPORTED_FORMATS
         )
 
         if not images:
-
-            Terminal.warning(
-                "No supported images found."
-            )
+            Terminal.warning("No supported images found.")
 
             return 1
 
@@ -400,23 +279,16 @@ class DescriptionEngine:
 
         print()
 
-        Terminal.info(
-            f"Found {len(images)} images."
-        )
+        Terminal.info(f"Found {len(images)} images.")
 
         for index, image in enumerate(images, 1):
-
             print()
-            print(
-                f"[{index}/{len(images)}] {image.name}"
-            )
+            print(f"[{index}/{len(images)}] {image.name}")
 
             if self.process(image, prompt):
-
                 successful += 1
 
             else:
-
                 failed += 1
 
         print()
@@ -424,17 +296,11 @@ class DescriptionEngine:
         print("                  BATCH REPORT")
         print("=" * 60)
 
-        Terminal.success(
-            f"Successful: {successful}"
-        )
+        Terminal.success(f"Successful: {successful}")
 
-        Terminal.warning(
-            f"Failed: {failed}"
-        )
+        Terminal.warning(f"Failed: {failed}")
 
-        Terminal.info(
-            f"Output: {self.output_dir}"
-        )
+        Terminal.info(f"Output: {self.output_dir}")
 
         return 0 if failed == 0 else 1
 
@@ -442,64 +308,33 @@ class DescriptionEngine:
 def build_parser():
 
     parser = argparse.ArgumentParser(
-        prog="imgdescript",
-        description="Ollama AI Image Description Engine"
+        prog="imgdescript", description="Ollama AI Image Description Engine"
     )
 
-    parser.add_argument(
-        "image",
-        nargs="?",
-        help="Image to describe"
-    )
+    parser.add_argument("image", nargs="?", help="Image to describe")
+
+    parser.add_argument("--batch", metavar="DIRECTORY", help="Describe all images in a directory")
 
     parser.add_argument(
-        "--batch",
-        metavar="DIRECTORY",
-        help="Describe all images in a directory"
+        "-p", "--prompt", metavar="PROMPT", help="Custom AI image description prompt"
     )
 
-    parser.add_argument(
-        "-p",
-        "--prompt",
-        metavar="PROMPT",
-        help="Custom AI image description prompt"
-    )
+    parser.add_argument("--model", help="Select an installed Ollama model")
 
-    parser.add_argument(
-        "--model",
-        help="Select an installed Ollama model"
-    )
+    parser.add_argument("--list-models", action="store_true", help="List installed Ollama models")
 
-    parser.add_argument(
-        "--list-models",
-        action="store_true",
-        help="List installed Ollama models"
-    )
+    parser.add_argument("--host", default=DEFAULT_HOST, help="Ollama server URL")
 
-    parser.add_argument(
-        "--host",
-        default=DEFAULT_HOST,
-        help="Ollama server URL"
-    )
-
-    parser.add_argument(
-        "--output",
-        default=DEFAULT_OUTPUT,
-        help="TXT output directory"
-    )
+    parser.add_argument("--output", default=DEFAULT_OUTPUT, help="TXT output directory")
 
     parser.add_argument(
         "--timeout",
         type=int,
         default=DEFAULT_TIMEOUT,
-        help="Request timeout in seconds"
+        help="Request timeout in seconds",
     )
 
-    parser.add_argument(
-        "--version",
-        action="version",
-        version=f"ImgDescript {VERSION}"
-    )
+    parser.add_argument("--version", action="version", version=f"ImgDescript {VERSION}")
 
     return parser
 
@@ -511,15 +346,9 @@ def main():
     args = parser.parse_args()
 
     if args.timeout <= 0:
-
         parser.error("--timeout must be greater than zero")
 
-    if not (
-        args.image
-        or args.batch
-        or args.list_models
-    ):
-
+    if not (args.image or args.batch or args.list_models):
         parser.print_help()
 
         return 0
@@ -530,109 +359,66 @@ def main():
     print(f"                    Version {VERSION}")
     print("=" * 60)
 
-    client = OllamaClient(
-        args.host,
-        args.timeout
-    )
+    client = OllamaClient(args.host, args.timeout)
 
-    Terminal.info(
-        f"Connecting to Ollama: {args.host}"
-    )
+    Terminal.info(f"Connecting to Ollama: {args.host}")
 
     try:
-
         models = client.get_models()
 
-        Terminal.success(
-            "Connected to Ollama server."
-        )
+        Terminal.success("Connected to Ollama server.")
 
     except Exception as error:
-
-        Terminal.error(
-            f"Connection failed: {error}"
-        )
+        Terminal.error(f"Connection failed: {error}")
 
         return 1
 
     if args.list_models:
-
         print()
         print("Installed Ollama models:")
 
         for model in models:
-
             print(f"  - {model}")
 
         return 0
 
     if not models:
-
-        Terminal.error(
-            "No installed Ollama models found."
-        )
+        Terminal.error("No installed Ollama models found.")
 
         return 1
 
     if args.model:
-
         if args.model not in models:
+            Terminal.error(f"Model not found: {args.model}")
 
-            Terminal.error(
-                f"Model not found: {args.model}"
-            )
-
-            Terminal.info(
-                "Use --list-models to inspect installed models."
-            )
+            Terminal.info("Use --list-models to inspect installed models.")
 
             return 1
 
         selected_model = args.model
 
     else:
-
-        selected_model = ModelSelector.choose(
-            models
-        )
+        selected_model = ModelSelector.choose(models)
 
         if selected_model is None:
-
-            Terminal.warning(
-                "Model selection cancelled."
-            )
+            Terminal.warning("Model selection cancelled.")
 
             return 0
 
-    engine = DescriptionEngine(
-        client,
-        selected_model,
-        args.output
-    )
+    engine = DescriptionEngine(client, selected_model, args.output)
 
     prompt = args.prompt or DEFAULT_PROMPT
 
-    Terminal.info(
-        "Description prompt ready."
-    )
+    Terminal.info("Description prompt ready.")
 
     if args.batch:
-
-        return engine.batch(
-            args.batch,
-            prompt
-        )
+        return engine.batch(args.batch, prompt)
 
     if args.image:
-
-        return 0 if engine.process(
-            args.image,
-            prompt
-        ) else 1
+        return 0 if engine.process(args.image, prompt) else 1
 
     return 0
 
 
 if __name__ == "__main__":
-
     sys.exit(main())

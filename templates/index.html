@@ -712,6 +712,7 @@ footer {
 
 <script>
 
+const API_TOKEN = {{ api_token | tojson }};
 let selectedFilename = null;
 let currentReport = null;
 let currentDescription = null;
@@ -736,7 +737,13 @@ function toast(message) {
 
 async function api(url, options = {}) {
 
-    const response = await fetch(url, options);
+    const headers = new Headers(options.headers || {});
+    headers.set("X-API-Key", API_TOKEN);
+
+    const response = await fetch(url, {
+        ...options,
+        headers
+    });
 
     const result = await response.json();
 
@@ -803,6 +810,7 @@ function uploadFiles(files) {
     const xhr = new XMLHttpRequest();
 
     xhr.open("POST", "/api/upload");
+    xhr.setRequestHeader("X-API-Key", API_TOKEN);
 
     document.getElementById("uploadStatus").textContent =
         "Uploading files...";
@@ -1007,8 +1015,19 @@ async function loadFiles() {
             download.textContent = "↓";
 
             download.onclick = () => {
-                window.location.href =
-                    "/api/download/" + encodeURIComponent(file.name);
+                fetch(
+                    "/api/download/" + encodeURIComponent(file.name),
+                    { headers: { "X-API-Key": API_TOKEN } }
+                ).then(async response => {
+                    if (!response.ok) throw new Error("Download failed");
+                    const blob = await response.blob();
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement("a");
+                    link.href = url;
+                    link.download = file.name;
+                    link.click();
+                    URL.revokeObjectURL(url);
+                }).catch(error => toast(error.message));
             };
 
             const remove = document.createElement("button");
@@ -1059,8 +1078,6 @@ function selectFile(filename) {
 
         const image = document.createElement("img");
 
-        image.src = "/api/preview/" + encodeURIComponent(filename);
-
         image.alt = "Selected image preview";
 
         image.onerror = () => {
@@ -1068,6 +1085,15 @@ function selectFile(filename) {
         };
 
         preview.appendChild(image);
+        fetch(
+            "/api/preview/" + encodeURIComponent(filename),
+            { headers: { "X-API-Key": API_TOKEN } }
+        ).then(async response => {
+            if (!response.ok) throw new Error("Preview unavailable");
+            image.src = URL.createObjectURL(await response.blob());
+        }).catch(error => {
+            preview.textContent = error.message;
+        });
 
     } else {
 

@@ -92,7 +92,7 @@ APP_CODENAME = "OrbitABC"
 
 BASE_DIR = Path(__file__).resolve().parent
 
-HOST = os.environ.get("LIVEVISION_HOST", "0.0.0.0")
+HOST = os.environ.get("LIVEVISION_HOST", "127.0.0.1")
 PORT = int(os.environ.get("LIVEVISION_PORT", "8080"))
 
 MAX_FRAME_SIZE = 8 * 1024 * 1024
@@ -109,9 +109,7 @@ JPEG_QUALITY = 65
 PALM_INPUT_SIZE = 192
 HAND_INPUT_SIZE = 224
 
-YOLO_INPUT_SIZE = int(
-    os.environ.get("LIVEVISION_YOLO_SIZE", "640")
-)
+YOLO_INPUT_SIZE = int(os.environ.get("LIVEVISION_YOLO_SIZE", "640"))
 
 FACE_SCORE_THRESHOLD = 0.20
 FACE_NMS_THRESHOLD = 0.30
@@ -147,15 +145,9 @@ ENABLE_OBJECTS = False
 #   zero_one
 #   raw
 
-HAND_NORMALIZATION = os.environ.get(
-    "LIVEVISION_HAND_NORMALIZATION",
-    "minus_one_one"
-).lower()
+HAND_NORMALIZATION = os.environ.get("LIVEVISION_HAND_NORMALIZATION", "minus_one_one").lower()
 
-PALM_NORMALIZATION = os.environ.get(
-    "LIVEVISION_PALM_NORMALIZATION",
-    "zero_one"
-).lower()
+PALM_NORMALIZATION = os.environ.get("LIVEVISION_PALM_NORMALIZATION", "zero_one").lower()
 
 
 # ===============================================================
@@ -163,17 +155,10 @@ PALM_NORMALIZATION = os.environ.get(
 # ===============================================================
 
 MODEL_PATHS = {
-    "face": BASE_DIR / "models" / "face" /
-            "face_detection_yunet_2023mar.onnx",
-
-    "palm": BASE_DIR / "models" / "handpose" /
-            "palm_detection_mediapipe_2023feb.onnx",
-
-    "hand": BASE_DIR / "models" / "handpose" /
-            "handpose_estimation_mediapipe_2023feb.onnx",
-
-    "yolo": BASE_DIR / "models" / "yolo" /
-            "yolo26x.onnx",
+    "face": BASE_DIR / "models" / "face" / "face_detection_yunet_2023mar.onnx",
+    "palm": BASE_DIR / "models" / "handpose" / "palm_detection_mediapipe_2023feb.onnx",
+    "hand": BASE_DIR / "models" / "handpose" / "handpose_estimation_mediapipe_2023feb.onnx",
+    "yolo": BASE_DIR / "models" / "yolo" / "yolo26x.onnx",
 }
 
 
@@ -261,7 +246,7 @@ COCO_LABELS = [
     "scissors",
     "teddy bear",
     "hair drier",
-    "toothbrush"
+    "toothbrush",
 ]
 
 
@@ -269,8 +254,8 @@ COCO_LABELS = [
 # LOGGING
 # ===============================================================
 
-class LiveLogger:
 
+class LiveLogger:
     def __init__(self):
         self.logger = logging.getLogger("LiveVision")
         self.logger.setLevel(logging.INFO)
@@ -280,8 +265,7 @@ class LiveLogger:
         handler = logging.StreamHandler(sys.stdout)
 
         formatter = logging.Formatter(
-            "[%(asctime)s] [%(levelname)s] %(message)s",
-            datefmt="%H:%M:%S"
+            "[%(asctime)s] [%(levelname)s] %(message)s", datefmt="%H:%M:%S"
         )
 
         handler.setFormatter(formatter)
@@ -308,12 +292,10 @@ LOG = LiveLogger()
 # GENERAL HELPERS
 # ===============================================================
 
+
 def clamp(value, minimum, maximum):
 
-    return max(
-        minimum,
-        min(maximum, value)
-    )
+    return max(minimum, min(maximum, value))
 
 
 def safe_float(value, default=0.0):
@@ -332,9 +314,7 @@ def safe_float(value, default=0.0):
 
 def timestamp():
 
-    return datetime.now(
-        timezone.utc
-    ).isoformat()
+    return datetime.now(timezone.utc).isoformat()
 
 
 def normalization(array, mode):
@@ -350,28 +330,16 @@ def normalization(array, mode):
 
 def image_to_rgb(image):
 
-    return cv2.cvtColor(
-        image,
-        cv2.COLOR_BGR2RGB
-    )
+    return cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
 
 
 def sigmoid(values):
 
-    values = np.asarray(
-        values,
-        dtype=np.float32
-    )
+    values = np.asarray(values, dtype=np.float32)
 
-    values = np.clip(
-        values,
-        -80.0,
-        80.0
-    )
+    values = np.clip(values, -80.0, 80.0)
 
-    return 1.0 / (
-        1.0 + np.exp(-values)
-    )
+    return 1.0 / (1.0 + np.exp(-values))
 
 
 def safe_json_number(value):
@@ -387,10 +355,7 @@ def safe_json_number(value):
 def get_model_size(path):
 
     try:
-        return round(
-            path.stat().st_size / (1024 * 1024),
-            2
-        )
+        return round(path.stat().st_size / (1024 * 1024), 2)
 
     except Exception:
         return 0.0
@@ -400,8 +365,8 @@ def get_model_size(path):
 # STATISTICS
 # ===============================================================
 
-class LiveStatistics:
 
+class LiveStatistics:
     def __init__(self):
 
         self.started_at = time.time()
@@ -413,9 +378,7 @@ class LiveStatistics:
         self.websocket_connections = 0
         self.websocket_disconnects = 0
 
-        self.processing_times = deque(
-            maxlen=200
-        )
+        self.processing_times = deque(maxlen=200)
 
         self.last_processing_ms = 0.0
 
@@ -433,85 +396,47 @@ class LiveStatistics:
     def increment(self, field, amount=1):
 
         with self.lock:
-
             if hasattr(self, field):
-                setattr(
-                    self,
-                    field,
-                    getattr(self, field) + amount
-                )
+                setattr(self, field, getattr(self, field) + amount)
 
     def add_processing_time(self, milliseconds):
 
         with self.lock:
-
             self.last_processing_ms = milliseconds
 
-            self.processing_times.append(
-                milliseconds
-            )
+            self.processing_times.append(milliseconds)
 
     def set_dimensions(self, width, height):
 
         with self.lock:
-
             self.last_frame_width = width
             self.last_frame_height = height
 
     def snapshot(self):
 
         with self.lock:
-
-            elapsed = max(
-                time.time() - self.started_at,
-                0.001
-            )
+            elapsed = max(time.time() - self.started_at, 0.001)
 
             average = 0.0
 
             if self.processing_times:
-
-                average = sum(
-                    self.processing_times
-                ) / len(self.processing_times)
+                average = sum(self.processing_times) / len(self.processing_times)
 
             return {
-                "uptime_seconds": round(
-                    elapsed,
-                    2
-                ),
-
+                "uptime_seconds": round(elapsed, 2),
                 "frames_received": self.frames_received,
-
                 "frames_processed": self.frames_processed,
-
                 "frames_rejected": self.frames_rejected,
-
                 "websocket_connections": self.websocket_connections,
-
                 "websocket_disconnects": self.websocket_disconnects,
-
-                "last_processing_ms": round(
-                    self.last_processing_ms,
-                    2
-                ),
-
-                "average_processing_ms": round(
-                    average,
-                    2
-                ),
-
+                "last_processing_ms": round(self.last_processing_ms, 2),
+                "average_processing_ms": round(average, 2),
                 "face_detections": self.face_detections,
-
                 "hand_detections": self.hand_detections,
-
                 "object_detections": self.object_detections,
-
                 "errors": self.errors,
-
                 "last_frame_width": self.last_frame_width,
-
-                "last_frame_height": self.last_frame_height
+                "last_frame_height": self.last_frame_height,
             }
 
 
@@ -522,8 +447,8 @@ STATS = LiveStatistics()
 # MODEL STATUS
 # ===============================================================
 
-class ModelStatus:
 
+class ModelStatus:
     def __init__(self):
 
         self.models = {
@@ -531,29 +456,26 @@ class ModelStatus:
                 "loaded": False,
                 "available": False,
                 "error": None,
-                "path": str(MODEL_PATHS["face"])
+                "path": str(MODEL_PATHS["face"]),
             },
-
             "palm": {
                 "loaded": False,
                 "available": False,
                 "error": None,
-                "path": str(MODEL_PATHS["palm"])
+                "path": str(MODEL_PATHS["palm"]),
             },
-
             "hand": {
                 "loaded": False,
                 "available": False,
                 "error": None,
-                "path": str(MODEL_PATHS["hand"])
+                "path": str(MODEL_PATHS["hand"]),
             },
-
             "yolo": {
                 "loaded": False,
                 "available": False,
                 "error": None,
-                "path": str(MODEL_PATHS["yolo"])
-            }
+                "path": str(MODEL_PATHS["yolo"]),
+            },
         }
 
         self.lock = threading.Lock()
@@ -561,7 +483,6 @@ class ModelStatus:
     def set_loaded(self, name):
 
         with self.lock:
-
             self.models[name]["loaded"] = True
             self.models[name]["available"] = True
             self.models[name]["error"] = None
@@ -569,7 +490,6 @@ class ModelStatus:
     def set_failed(self, name, error):
 
         with self.lock:
-
             self.models[name]["loaded"] = False
             self.models[name]["available"] = False
             self.models[name]["error"] = str(error)
@@ -577,10 +497,7 @@ class ModelStatus:
     def snapshot(self):
 
         with self.lock:
-
-            return json.loads(
-                json.dumps(self.models)
-            )
+            return json.loads(json.dumps(self.models))
 
 
 MODEL_STATUS = ModelStatus()
@@ -590,6 +507,7 @@ MODEL_STATUS = ModelStatus()
 # MEDIAPIPE PALM ANCHORS
 # ===============================================================
 
+
 def generate_palm_anchors():
     input_size = PALM_INPUT_SIZE
     strides = [8, 16, 16, 16]
@@ -597,7 +515,10 @@ def generate_palm_anchors():
     layer_id = 0
     while layer_id < len(strides):
         last_same_stride_layer = layer_id
-        while last_same_stride_layer < len(strides) and strides[last_same_stride_layer] == strides[layer_id]:
+        while (
+            last_same_stride_layer < len(strides)
+            and strides[last_same_stride_layer] == strides[layer_id]
+        ):
             last_same_stride_layer += 1
         repeats = 2 * (last_same_stride_layer - layer_id)
         stride = strides[layer_id]
@@ -615,6 +536,7 @@ def generate_palm_anchors():
         LOG.warning("Generated palm anchor count is " + str(len(anchors)) + ", expected 2016")
     return anchors
 
+
 PALM_ANCHORS = generate_palm_anchors()
 
 
@@ -622,42 +544,28 @@ PALM_ANCHORS = generate_palm_anchors()
 # IMAGE RESIZING
 # ===============================================================
 
+
 def resize_frame(frame):
 
     height, width = frame.shape[:2]
 
-    if (
-        width <= MAX_FRAME_WIDTH
-        and height <= MAX_FRAME_HEIGHT
-    ):
-
+    if width <= MAX_FRAME_WIDTH and height <= MAX_FRAME_HEIGHT:
         return frame
 
-    scale = min(
-        MAX_FRAME_WIDTH / width,
-        MAX_FRAME_HEIGHT / height
-    )
+    scale = min(MAX_FRAME_WIDTH / width, MAX_FRAME_HEIGHT / height)
 
     new_width = int(width * scale)
     new_height = int(height * scale)
 
-    return cv2.resize(
-        frame,
-        (new_width, new_height),
-        interpolation=cv2.INTER_AREA
-    )
+    return cv2.resize(frame, (new_width, new_height), interpolation=cv2.INTER_AREA)
 
 
 # ===============================================================
 # NON-MAXIMUM SUPPRESSION
 # ===============================================================
 
-def perform_nms(
-    boxes,
-    scores,
-    score_threshold,
-    nms_threshold
-):
+
+def perform_nms(boxes, scores, score_threshold, nms_threshold):
 
     if not boxes:
         return []
@@ -666,7 +574,6 @@ def perform_nms(
     valid_scores = []
 
     for box, score in zip(boxes, scores):
-
         if score < score_threshold:
             continue
 
@@ -675,48 +582,29 @@ def perform_nms(
         if width <= 0 or height <= 0:
             continue
 
-        valid_boxes.append(
-            [
-                int(x),
-                int(y),
-                int(width),
-                int(height)
-            ]
-        )
+        valid_boxes.append([int(x), int(y), int(width), int(height)])
 
-        valid_scores.append(
-            float(score)
-        )
+        valid_scores.append(float(score))
 
     if not valid_boxes:
         return []
 
-    indices = cv2.dnn.NMSBoxes(
-        valid_boxes,
-        valid_scores,
-        score_threshold,
-        nms_threshold
-    )
+    indices = cv2.dnn.NMSBoxes(valid_boxes, valid_scores, score_threshold, nms_threshold)
 
     if indices is None:
         return []
 
-    indices = np.asarray(
-        indices
-    ).reshape(-1)
+    indices = np.asarray(indices).reshape(-1)
 
-    return [
-        int(index)
-        for index in indices
-    ]
+    return [int(index) for index in indices]
 
 
 # ===============================================================
 # MODEL MANAGER
 # ===============================================================
 
-class ModelManager:
 
+class ModelManager:
     def __init__(self):
 
         self.face_detector = None
@@ -742,32 +630,16 @@ class ModelManager:
     def configure_net(self, net, name):
 
         try:
-
-            net.setPreferableBackend(
-                cv2.dnn.DNN_BACKEND_OPENCV
-            )
+            net.setPreferableBackend(cv2.dnn.DNN_BACKEND_OPENCV)
 
         except Exception as error:
-
-            LOG.warning(
-                "%s backend configuration warning: %s",
-                name,
-                error
-            )
+            LOG.warning("%s backend configuration warning: %s", name, error)
 
         try:
-
-            net.setPreferableTarget(
-                cv2.dnn.DNN_TARGET_CPU
-            )
+            net.setPreferableTarget(cv2.dnn.DNN_TARGET_CPU)
 
         except Exception as error:
-
-            LOG.warning(
-                "%s CPU target configuration warning: %s",
-                name,
-                error
-            )
+            LOG.warning("%s CPU target configuration warning: %s", name, error)
 
         return net
 
@@ -780,48 +652,26 @@ class ModelManager:
         name = "face"
         path = MODEL_PATHS[name]
 
-        LOG.info(
-            "[FACE] Loading YuNet model: %s",
-            path
-        )
+        LOG.info("[FACE] Loading YuNet model: %s", path)
 
         if not path.exists():
-
-            raise FileNotFoundError(
-                str(path)
-            )
+            raise FileNotFoundError(str(path))
 
         if not hasattr(cv2, "FaceDetectorYN"):
-
-            raise RuntimeError(
-                "cv2.FaceDetectorYN is unavailable in this OpenCV build"
-            )
+            raise RuntimeError("cv2.FaceDetectorYN is unavailable in this OpenCV build")
 
         self.face_detector = cv2.FaceDetectorYN.create(
-            str(path),
-            "",
-            (320, 320),
-            FACE_SCORE_THRESHOLD,
-            FACE_NMS_THRESHOLD,
-            5000
+            str(path), "", (320, 320), FACE_SCORE_THRESHOLD, FACE_NMS_THRESHOLD, 5000
         )
 
         if self.face_detector is None:
-
-            raise RuntimeError(
-                "FaceDetectorYN.create returned None"
-            )
+            raise RuntimeError("FaceDetectorYN.create returned None")
 
         MODEL_STATUS.set_loaded(name)
 
-        LOG.info(
-            "[FACE] YuNet loaded successfully"
-        )
+        LOG.info("[FACE] YuNet loaded successfully")
 
-        LOG.info(
-            "[FACE] Model size: %.2f MB",
-            get_model_size(path)
-        )
+        LOG.info("[FACE] Model size: %.2f MB", get_model_size(path))
 
     # -----------------------------------------------------------
     # Load palm model
@@ -832,56 +682,32 @@ class ModelManager:
         name = "palm"
         path = MODEL_PATHS[name]
 
-        LOG.info(
-            "[PALM] Loading palm detection model: %s",
-            path
-        )
+        LOG.info("[PALM] Loading palm detection model: %s", path)
 
         if not path.exists():
+            raise FileNotFoundError(str(path))
 
-            raise FileNotFoundError(
-                str(path)
-            )
+        self.palm_net = cv2.dnn.readNetFromONNX(str(path))
 
-        self.palm_net = cv2.dnn.readNetFromONNX(
-            str(path)
-        )
+        self.configure_net(self.palm_net, "PALM")
 
-        self.configure_net(
-            self.palm_net,
-            "PALM"
-        )
-
-        self.palm_output_names = (
-            self.palm_net.getUnconnectedOutLayersNames()
-        )
+        self.palm_output_names = self.palm_net.getUnconnectedOutLayersNames()
 
         if len(self.palm_output_names) != 2:
-
             LOG.warning(
                 "[PALM] Expected two output layers, found %s",
-                len(self.palm_output_names)
+                len(self.palm_output_names),
             )
 
         MODEL_STATUS.set_loaded(name)
 
-        LOG.info(
-            "[PALM] Loaded successfully"
-        )
+        LOG.info("[PALM] Loaded successfully")
 
-        LOG.info(
-            "[PALM] Outputs: %s",
-            self.palm_output_names
-        )
+        LOG.info("[PALM] Outputs: %s", self.palm_output_names)
 
-        LOG.info(
-            "[PALM] Input: NHWC 1x192x192x3"
-        )
+        LOG.info("[PALM] Input: NHWC 1x192x192x3")
 
-        LOG.info(
-            "[PALM] Anchors: %s",
-            len(PALM_ANCHORS)
-        )
+        LOG.info("[PALM] Anchors: %s", len(PALM_ANCHORS))
 
     # -----------------------------------------------------------
     # Load hand model
@@ -892,45 +718,28 @@ class ModelManager:
         name = "hand"
         path = MODEL_PATHS[name]
 
-        LOG.info(
-            "[HAND] Loading hand landmark model: %s",
-            path
-        )
+        LOG.info("[HAND] Loading hand landmark model: %s", path)
 
         if not path.exists():
-
-            raise FileNotFoundError(
-                str(path)
-            )
+            raise FileNotFoundError(str(path))
 
         self.hand_net = cv2.dnn.readNetFromONNX(str(path), engine=cv2.dnn.ENGINE_CLASSIC)
 
-
-        self.hand_output_names = (
-            self.hand_net.getUnconnectedOutLayersNames()
-        )
+        self.hand_output_names = self.hand_net.getUnconnectedOutLayersNames()
 
         if len(self.hand_output_names) != 4:
-
             LOG.warning(
                 "[HAND] Expected four output layers, found %s",
-                len(self.hand_output_names)
+                len(self.hand_output_names),
             )
 
         MODEL_STATUS.set_loaded(name)
 
-        LOG.info(
-            "[HAND] Loaded successfully"
-        )
+        LOG.info("[HAND] Loaded successfully")
 
-        LOG.info(
-            "[HAND] Outputs: %s",
-            self.hand_output_names
-        )
+        LOG.info("[HAND] Outputs: %s", self.hand_output_names)
 
-        LOG.info(
-            "[HAND] Input: NHWC 1x224x224x3"
-        )
+        LOG.info("[HAND] Input: NHWC 1x224x224x3")
 
     # -----------------------------------------------------------
     # Load YOLO
@@ -941,51 +750,27 @@ class ModelManager:
         name = "yolo"
         path = MODEL_PATHS[name]
 
-        LOG.info(
-            "[YOLO] Loading YOLO26 ONNX: %s",
-            path
-        )
+        LOG.info("[YOLO] Loading YOLO26 ONNX: %s", path)
 
         if not path.exists():
+            raise FileNotFoundError(str(path))
 
-            raise FileNotFoundError(
-                str(path)
-            )
+        self.yolo_net = cv2.dnn.readNetFromONNX(str(path))
 
-        self.yolo_net = cv2.dnn.readNetFromONNX(
-            str(path)
-        )
+        self.configure_net(self.yolo_net, "YOLO")
 
-        self.configure_net(
-            self.yolo_net,
-            "YOLO"
-        )
-
-        self.yolo_output_names = (
-            self.yolo_net.getUnconnectedOutLayersNames()
-        )
+        self.yolo_output_names = self.yolo_net.getUnconnectedOutLayersNames()
 
         if not self.yolo_output_names:
-
-            raise RuntimeError(
-                "YOLO has no output layers"
-            )
+            raise RuntimeError("YOLO has no output layers")
 
         MODEL_STATUS.set_loaded(name)
 
-        LOG.info(
-            "[YOLO] Loaded successfully"
-        )
+        LOG.info("[YOLO] Loaded successfully")
 
-        LOG.info(
-            "[YOLO] Outputs: %s",
-            self.yolo_output_names
-        )
+        LOG.info("[YOLO] Outputs: %s", self.yolo_output_names)
 
-        LOG.info(
-            "[YOLO] Input size configured: %s",
-            self.yolo_input_size
-        )
+        LOG.info("[YOLO] Input size configured: %s", self.yolo_input_size)
 
     # -----------------------------------------------------------
     # Load every model independently
@@ -994,84 +779,62 @@ class ModelManager:
     def load_models(self):
 
         with self.load_lock:
+            LOG.info("==================================================")
 
-            LOG.info(
-                "=================================================="
-            )
+            LOG.info("Initializing OpenCV DNN models")
 
-            LOG.info(
-                "Initializing OpenCV DNN models"
-            )
+            LOG.info("OpenCV: %s", cv2.__version__)
 
-            LOG.info(
-                "OpenCV: %s",
-                cv2.__version__
-            )
+            LOG.info("NumPy: %s", np.__version__)
 
-            LOG.info(
-                "NumPy: %s",
-                np.__version__
-            )
+            LOG.info("==================================================")
 
-            LOG.info(
-                "=================================================="
-            )
+            for name, path in MODEL_PATHS.items():
+                if not path.exists():
+                    raise FileNotFoundError(
+                        f"Missing {name} model: {path}. Run 'git lfs install && git lfs pull'."
+                    )
+                try:
+                    with path.open("rb") as model_file:
+                        header = model_file.read(64)
+                except OSError as error:
+                    raise RuntimeError(f"Cannot read {name} model: {path}") from error
+                if header.startswith(b"version https://git-lfs.github.com/spec/v1"):
+                    raise RuntimeError(
+                        f"{name} model is a Git LFS pointer: {path}. "
+                        "Run 'git lfs install && git lfs pull'."
+                    )
 
             loaders = [
                 ("face", self.load_face),
                 ("palm", self.load_palm),
                 ("hand", self.load_hand),
-                ("yolo", self.load_yolo)
+                ("yolo", self.load_yolo),
             ]
 
             for name, loader in loaders:
-
                 try:
-
                     loader()
 
                 except Exception as error:
+                    MODEL_STATUS.set_failed(name, error)
 
-                    MODEL_STATUS.set_failed(
-                        name,
-                        error
-                    )
+                    LOG.error("[%s] MODEL LOAD FAILED: %s", name.upper(), error)
 
-                    LOG.error(
-                        "[%s] MODEL LOAD FAILED: %s",
-                        name.upper(),
-                        error
-                    )
-
-                    LOG.error(
-                        traceback.format_exc()
-                    )
+                    LOG.error(traceback.format_exc())
 
             self.loaded = True
 
             statuses = MODEL_STATUS.snapshot()
 
-            LOG.info(
-                "================ MODEL STATUS ================"
-            )
+            LOG.info("================ MODEL STATUS ================")
 
             for name, status in statuses.items():
+                state = "READY" if status["loaded"] else "FAILED"
 
-                state = (
-                    "READY"
-                    if status["loaded"]
-                    else "FAILED"
-                )
+                LOG.info("[%s] %s", name.upper(), state)
 
-                LOG.info(
-                    "[%s] %s",
-                    name.upper(),
-                    state
-                )
-
-            LOG.info(
-                "================================================"
-            )
+            LOG.info("================================================")
 
             return statuses
 
@@ -1086,13 +849,9 @@ class ModelManager:
 
         height, width = frame.shape[:2]
 
-        self.face_detector.setInputSize(
-            (width, height)
-        )
+        self.face_detector.setInputSize((width, height))
 
-        result = self.face_detector.detect(
-            frame
-        )
+        result = self.face_detector.detect(frame)
 
         if result is None:
             return []
@@ -1105,51 +864,25 @@ class ModelManager:
         detections = []
 
         for face in faces:
-
             x, y, w, h = face[:4]
 
-            score = safe_float(
-                face[-1]
+            score = safe_float(face[-1])
+
+            x1 = clamp(int(x), 0, width)
+
+            y1 = clamp(int(y), 0, height)
+
+            x2 = clamp(int(x + w), 0, width)
+
+            y2 = clamp(int(y + h), 0, height)
+
+            detections.append(
+                {
+                    "box": [x1, y1, x2, y2],
+                    "confidence": safe_json_number(score),
+                    "label": "face",
+                }
             )
-
-            x1 = clamp(
-                int(x),
-                0,
-                width
-            )
-
-            y1 = clamp(
-                int(y),
-                0,
-                height
-            )
-
-            x2 = clamp(
-                int(x + w),
-                0,
-                width
-            )
-
-            y2 = clamp(
-                int(y + h),
-                0,
-                height
-            )
-
-            detections.append({
-                "box": [
-                    x1,
-                    y1,
-                    x2,
-                    y2
-                ],
-
-                "confidence": safe_json_number(
-                    score
-                ),
-
-                "label": "face"
-            })
 
         return detections[:MAX_FACES]
 
@@ -1167,7 +900,15 @@ class ModelManager:
         pad_h = PALM_INPUT_SIZE - resized_height
         left = pad_w // 2
         top = pad_h // 2
-        resized = cv2.copyMakeBorder(resized, top, pad_h - top, left, pad_w - left, cv2.BORDER_CONSTANT, value=(0, 0, 0))
+        resized = cv2.copyMakeBorder(
+            resized,
+            top,
+            pad_h - top,
+            left,
+            pad_w - left,
+            cv2.BORDER_CONSTANT,
+            value=(0, 0, 0),
+        )
         rgb = image_to_rgb(resized).astype(np.float32) / 255.0
         self.palm_pad_bias = np.array([left / ratio, top / ratio], dtype=np.float32)
         return np.expand_dims(rgb, axis=0)
@@ -1183,7 +924,9 @@ class ModelManager:
         regression = np.asarray(regression, dtype=np.float32).reshape(-1, 18)
         scores = np.asarray(scores, dtype=np.float32).reshape(-1)
         if len(PALM_ANCHORS) != len(regression):
-            raise RuntimeError("Palm anchor mismatch: model=%d anchors=%d" % (len(regression), len(PALM_ANCHORS)))
+            raise RuntimeError(
+                "Palm anchor mismatch: model=%d anchors=%d" % (len(regression), len(PALM_ANCHORS))
+            )
         count = min(len(regression), len(scores))
         regression = regression[:count]
         scores = sigmoid(scores[:count])
@@ -1219,7 +962,13 @@ class ModelManager:
         results = []
         for index in selected:
             x, y, w, h = boxes[index]
-            results.append({"box": [x, y, x + w, y + h], "confidence": safe_json_number(confidences[index]), "keypoints": keypoints_list[index]})
+            results.append(
+                {
+                    "box": [x, y, x + w, y + h],
+                    "confidence": safe_json_number(confidences[index]),
+                    "keypoints": keypoints_list[index],
+                }
+            )
         return results[:MAX_HANDS]
 
     # ===========================================================
@@ -1231,9 +980,7 @@ class ModelManager:
         if self.palm_net is None:
             return []
 
-        blob = self.palm_preprocess(
-            frame
-        )
+        blob = self.palm_preprocess(frame)
 
         # The model was independently tested using:
         #
@@ -1241,42 +988,41 @@ class ModelManager:
         #
         # Keep the verified input name and NHWC tensor.
 
-        self.palm_net.setInput(
-            blob,
-            "input_1"
-        )
+        self.palm_net.setInput(blob, "input_1")
 
-        outputs = self.palm_net.forward(
-            self.palm_output_names
-        )
+        outputs = self.palm_net.forward(self.palm_output_names)
 
         if len(outputs) < 2:
-
-            raise RuntimeError(
-                "Palm detector returned fewer than two outputs"
-            )
+            raise RuntimeError("Palm detector returned fewer than two outputs")
 
         regression = outputs[0]
         scores = outputs[1]
         raw_scores = np.asarray(scores, dtype=np.float32).reshape(-1)
-        LOG.info("[PALM DEBUG] regression=%s scores=%s raw_min=%.5f raw_max=%.5f raw_mean=%.5f", regression.shape, scores.shape, float(raw_scores.min()), float(raw_scores.max()), float(raw_scores.mean()))
+        LOG.info(
+            "[PALM DEBUG] regression=%s scores=%s raw_min=%.5f raw_max=%.5f raw_mean=%.5f",
+            regression.shape,
+            scores.shape,
+            float(raw_scores.min()),
+            float(raw_scores.max()),
+            float(raw_scores.mean()),
+        )
 
         if regression.shape[-1] != 18:
-
-            raise RuntimeError(
-                "Unexpected palm regression output: %s"
-                % (regression.shape,)
-            )
+            raise RuntimeError("Unexpected palm regression output: %s" % (regression.shape,))
 
         if scores.shape[-1] != 1:
+            raise RuntimeError("Unexpected palm score output: %s" % (scores.shape,))
 
-            raise RuntimeError(
-                "Unexpected palm score output: %s"
-                % (scores.shape,)
-            )
-
-        LOG.info("[PALM DEBUG] Decoding %d regression entries with threshold %.3f", len(regression), PALM_SCORE_THRESHOLD)
-        LOG.info("[PALM DEBUG] Decoding %d regression entries with threshold %.3f", len(regression), PALM_SCORE_THRESHOLD)
+        LOG.info(
+            "[PALM DEBUG] Decoding %d regression entries with threshold %.3f",
+            len(regression),
+            PALM_SCORE_THRESHOLD,
+        )
+        LOG.info(
+            "[PALM DEBUG] Decoding %d regression entries with threshold %.3f",
+            len(regression),
+            PALM_SCORE_THRESHOLD,
+        )
         palms = self.decode_palms(frame, regression, scores)
         LOG.info("[PALM DEBUG] Decoded palms after NMS: %d", len(palms))
         return palms
@@ -1305,12 +1051,20 @@ class ModelManager:
             bbox[:, 1] = np.clip(bbox[:, 1], 0, image.shape[0])
             if bbox[1, 0] <= bbox[0, 0] or bbox[1, 1] <= bbox[0, 1]:
                 raise ValueError("Invalid palm crop")
-            image = image[bbox[0, 1]:bbox[1, 1], bbox[0, 0]:bbox[1, 0]]
+            image = image[bbox[0, 1] : bbox[1, 1], bbox[0, 0] : bbox[1, 0]]
             side = int(np.linalg.norm(image.shape[:2])) if for_rotation else max(image.shape[:2])
             pad_h = side - image.shape[0]
             pad_w = side - image.shape[1]
             left, top = pad_w // 2, pad_h // 2
-            image = cv2.copyMakeBorder(image, top, pad_h - top, left, pad_w - left, cv2.BORDER_CONSTANT, value=(0, 0, 0))
+            image = cv2.copyMakeBorder(
+                image,
+                top,
+                pad_h - top,
+                left,
+                pad_w - left,
+                cv2.BORDER_CONSTANT,
+                value=(0, 0, 0),
+            )
             bias = bbox[0] - np.array([left, top])
             return image, bbox, bias
 
@@ -1332,7 +1086,9 @@ class ModelManager:
         rotated_image = cv2.warpAffine(image, rotation_matrix, (image.shape[1], image.shape[0]))
 
         homogeneous = np.column_stack((palm_landmarks, np.ones(7, dtype=np.float32)))
-        rotated_points = np.column_stack((homogeneous @ rotation_matrix[0], homogeneous @ rotation_matrix[1]))
+        rotated_points = np.column_stack(
+            (homogeneous @ rotation_matrix[0], homogeneous @ rotation_matrix[1])
+        )
         rotated_bbox = np.array([np.min(rotated_points, axis=0), np.max(rotated_points, axis=0)])
 
         crop, rotated_bbox, _ = crop_pad(rotated_image, rotated_bbox)
@@ -1343,7 +1099,7 @@ class ModelManager:
             "rotated_bbox": rotated_bbox,
             "angle": angle,
             "rotation_matrix": rotation_matrix,
-            "pad_bias": pad_bias
+            "pad_bias": pad_bias,
         }
         return crop, metadata
 
@@ -1376,7 +1132,11 @@ class ModelManager:
         presence = float(presence_raw[0]) if len(presence_raw) else 0.0
         handedness = float(handedness_raw[0]) if len(handedness_raw) else 0.0
         landmarks = landmarks_raw.reshape(21, 3).copy()
-        world = world_raw[:63].reshape(21, 3).copy() if len(world_raw) >= 63 else np.zeros((21, 3), dtype=np.float32)
+        world = (
+            world_raw[:63].reshape(21, 3).copy()
+            if len(world_raw) >= 63
+            else np.zeros((21, 3), dtype=np.float32)
+        )
 
         rotated_bbox = metadata["rotated_bbox"]
         angle = metadata["angle"]
@@ -1391,7 +1151,9 @@ class ModelManager:
         rotated_world = world[:, :2] @ coords_rotation[:, :2]
 
         rotation = metadata["rotation_matrix"]
-        rotation_component = np.array([[rotation[0, 0], rotation[1, 0]], [rotation[0, 1], rotation[1, 1]]])
+        rotation_component = np.array(
+            [[rotation[0, 0], rotation[1, 0]], [rotation[0, 1], rotation[1, 1]]]
+        )
         translation = np.array([rotation[0, 2], rotation[1, 2]])
         inverse_translation = -rotation_component @ translation
         inverse_rotation = np.column_stack((rotation_component, inverse_translation))
@@ -1401,8 +1163,13 @@ class ModelManager:
         landmarks[:, :2] = rotated_landmarks + original_center + pad_bias
         world[:, :2] = rotated_world
 
-        mapped_points = [[safe_json_number(p[0]), safe_json_number(p[1]), safe_json_number(p[2])] for p in landmarks]
-        world_points = [[safe_json_number(p[0]), safe_json_number(p[1]), safe_json_number(p[2])] for p in world]
+        mapped_points = [
+            [safe_json_number(p[0]), safe_json_number(p[1]), safe_json_number(p[2])]
+            for p in landmarks
+        ]
+        world_points = [
+            [safe_json_number(p[0]), safe_json_number(p[1]), safe_json_number(p[2])] for p in world
+        ]
 
         return {
             "landmarks": mapped_points,
@@ -1410,7 +1177,7 @@ class ModelManager:
             "handedness": "Right" if handedness >= 0.5 else "Left",
             "handedness_score": safe_json_number(handedness),
             "presence": safe_json_number(presence),
-            "palm_confidence": palm["confidence"]
+            "palm_confidence": palm["confidence"],
         }
 
     # ===========================================================
@@ -1453,50 +1220,21 @@ class ModelManager:
 
         size = self.yolo_input_size
 
-        scale = min(
-            size / width,
-            size / height
-        )
+        scale = min(size / width, size / height)
 
-        new_width = int(
-            round(width * scale)
-        )
+        new_width = int(round(width * scale))
 
-        new_height = int(
-            round(height * scale)
-        )
+        new_height = int(round(height * scale))
 
-        resized = cv2.resize(
-            image,
-            (
-                new_width,
-                new_height
-            ),
-            interpolation=cv2.INTER_LINEAR
-        )
+        resized = cv2.resize(image, (new_width, new_height), interpolation=cv2.INTER_LINEAR)
 
-        canvas = np.full(
-            (
-                size,
-                size,
-                3
-            ),
-            114,
-            dtype=np.uint8
-        )
+        canvas = np.full((size, size, 3), 114, dtype=np.uint8)
 
-        pad_x = (
-            size - new_width
-        ) // 2
+        pad_x = (size - new_width) // 2
 
-        pad_y = (
-            size - new_height
-        ) // 2
+        pad_y = (size - new_height) // 2
 
-        canvas[
-            pad_y:pad_y + new_height,
-            pad_x:pad_x + new_width
-        ] = resized
+        canvas[pad_y : pad_y + new_height, pad_x : pad_x + new_width] = resized
 
         return canvas, scale, pad_x, pad_y
 
@@ -1506,28 +1244,18 @@ class ModelManager:
 
     def yolo_preprocess(self, frame):
 
-        letterboxed, scale, pad_x, pad_y = (
-            self.yolo_letterbox(frame)
-        )
+        letterboxed, scale, pad_x, pad_y = self.yolo_letterbox(frame)
 
         blob = cv2.dnn.blobFromImage(
             letterboxed,
             scalefactor=1.0 / 255.0,
-            size=(
-                self.yolo_input_size,
-                self.yolo_input_size
-            ),
+            size=(self.yolo_input_size, self.yolo_input_size),
             mean=(0, 0, 0),
             swapRB=True,
-            crop=False
+            crop=False,
         )
 
-        return (
-            blob,
-            scale,
-            pad_x,
-            pad_y
-        )
+        return (blob, scale, pad_x, pad_y)
 
     # ===========================================================
     # YOLO OUTPUT NORMALIZATION
@@ -1535,28 +1263,15 @@ class ModelManager:
 
     def normalize_yolo_output(self, output):
 
-        array = np.asarray(
-            output,
-            dtype=np.float32
-        )
+        array = np.asarray(output, dtype=np.float32)
 
-        array = np.squeeze(
-            array
-        )
+        array = np.squeeze(array)
 
         if array.ndim == 1:
-
-            array = array.reshape(
-                1,
-                -1
-            )
+            array = array.reshape(1, -1)
 
         if array.ndim != 2:
-
-            raise RuntimeError(
-                "Unsupported YOLO output dimensions: %s"
-                % (array.shape,)
-            )
+            raise RuntimeError("Unsupported YOLO output dimensions: %s" % (array.shape,))
 
         # Common Ultralytics ONNX output:
         #   (84, 8400)
@@ -1565,11 +1280,7 @@ class ModelManager:
         # Some end-to-end models:
         #   (300, 6)
 
-        if (
-            array.shape[0] <= 128
-            and array.shape[1] > array.shape[0]
-        ):
-
+        if array.shape[0] <= 128 and array.shape[1] > array.shape[0]:
             array = array.T
 
         return array
@@ -1578,20 +1289,11 @@ class ModelManager:
     # YOLO DECODING
     # ===========================================================
 
-    def decode_yolo(
-        self,
-        frame,
-        output,
-        scale,
-        pad_x,
-        pad_y
-    ):
+    def decode_yolo(self, frame, output, scale, pad_x, pad_y):
 
         height, width = frame.shape[:2]
 
-        predictions = self.normalize_yolo_output(
-            output
-        )
+        predictions = self.normalize_yolo_output(output)
 
         detections = []
 
@@ -1602,7 +1304,6 @@ class ModelManager:
         columns = predictions.shape[1]
 
         for row in predictions:
-
             if columns < 6:
                 continue
 
@@ -1610,18 +1311,11 @@ class ModelManager:
             # x1, y1, x2, y2, confidence, class_id
 
             if columns == 6:
+                x1, y1, x2, y2, confidence, class_id = row[:6]
 
-                x1, y1, x2, y2, confidence, class_id = (
-                    row[:6]
-                )
+                confidence = float(confidence)
 
-                confidence = float(
-                    confidence
-                )
-
-                class_id = int(
-                    class_id
-                )
+                class_id = int(class_id)
 
                 if confidence < OBJECT_SCORE_THRESHOLD:
                     continue
@@ -1629,58 +1323,28 @@ class ModelManager:
                 # Some end-to-end exports provide normalized
                 # coordinates, others provide pixel coordinates.
 
-                if max(
-                    abs(x1),
-                    abs(y1),
-                    abs(x2),
-                    abs(y2)
-                ) <= 1.5:
-
+                if max(abs(x1), abs(y1), abs(x2), abs(y2)) <= 1.5:
                     x1 *= self.yolo_input_size
                     x2 *= self.yolo_input_size
 
                     y1 *= self.yolo_input_size
                     y2 *= self.yolo_input_size
 
-                x1 = (
-                    x1 - pad_x
-                ) / scale
+                x1 = (x1 - pad_x) / scale
 
-                x2 = (
-                    x2 - pad_x
-                ) / scale
+                x2 = (x2 - pad_x) / scale
 
-                y1 = (
-                    y1 - pad_y
-                ) / scale
+                y1 = (y1 - pad_y) / scale
 
-                y2 = (
-                    y2 - pad_y
-                ) / scale
+                y2 = (y2 - pad_y) / scale
 
-                x1 = clamp(
-                    int(x1),
-                    0,
-                    width - 1
-                )
+                x1 = clamp(int(x1), 0, width - 1)
 
-                y1 = clamp(
-                    int(y1),
-                    0,
-                    height - 1
-                )
+                y1 = clamp(int(y1), 0, height - 1)
 
-                x2 = clamp(
-                    int(x2),
-                    0,
-                    width - 1
-                )
+                x2 = clamp(int(x2), 0, width - 1)
 
-                y2 = clamp(
-                    int(y2),
-                    0,
-                    height - 1
-                )
+                y2 = clamp(int(y2), 0, height - 1)
 
                 if x2 <= x1 or y2 <= y1:
                     continue
@@ -1691,22 +1355,14 @@ class ModelManager:
                     else "class_%s" % class_id
                 )
 
-                detections.append({
-                    "box": [
-                        x1,
-                        y1,
-                        x2,
-                        y2
-                    ],
-
-                    "confidence": safe_json_number(
-                        confidence
-                    ),
-
-                    "class_id": class_id,
-
-                    "label": label
-                })
+                detections.append(
+                    {
+                        "box": [x1, y1, x2, y2],
+                        "confidence": safe_json_number(confidence),
+                        "class_id": class_id,
+                        "label": label,
+                    }
+                )
 
                 continue
 
@@ -1724,146 +1380,79 @@ class ModelManager:
 
             class_scores = row[4:]
 
-            class_id = int(
-                np.argmax(class_scores)
-            )
+            class_id = int(np.argmax(class_scores))
 
-            confidence = float(
-                class_scores[class_id]
-            )
+            confidence = float(class_scores[class_id])
 
             if confidence < OBJECT_SCORE_THRESHOLD:
                 continue
 
             # Handle normalized box coordinates.
 
-            if max(
-                abs(cx),
-                abs(cy),
-                abs(box_width),
-                abs(box_height)
-            ) <= 1.5:
-
+            if max(abs(cx), abs(cy), abs(box_width), abs(box_height)) <= 1.5:
                 cx *= self.yolo_input_size
                 cy *= self.yolo_input_size
 
                 box_width *= self.yolo_input_size
                 box_height *= self.yolo_input_size
 
-            x1 = (
-                cx - box_width / 2 - pad_x
-            ) / scale
+            x1 = (cx - box_width / 2 - pad_x) / scale
 
-            y1 = (
-                cy - box_height / 2 - pad_y
-            ) / scale
+            y1 = (cy - box_height / 2 - pad_y) / scale
 
-            x2 = (
-                cx + box_width / 2 - pad_x
-            ) / scale
+            x2 = (cx + box_width / 2 - pad_x) / scale
 
-            y2 = (
-                cy + box_height / 2 - pad_y
-            ) / scale
+            y2 = (cy + box_height / 2 - pad_y) / scale
 
-            x1 = clamp(
-                int(x1),
-                0,
-                width - 1
-            )
+            x1 = clamp(int(x1), 0, width - 1)
 
-            y1 = clamp(
-                int(y1),
-                0,
-                height - 1
-            )
+            y1 = clamp(int(y1), 0, height - 1)
 
-            x2 = clamp(
-                int(x2),
-                0,
-                width - 1
-            )
+            x2 = clamp(int(x2), 0, width - 1)
 
-            y2 = clamp(
-                int(y2),
-                0,
-                height - 1
-            )
+            y2 = clamp(int(y2), 0, height - 1)
 
             if x2 <= x1 or y2 <= y1:
                 continue
 
             label = (
-                COCO_LABELS[class_id]
-                if 0 <= class_id < len(COCO_LABELS)
-                else "class_%s" % class_id
+                COCO_LABELS[class_id] if 0 <= class_id < len(COCO_LABELS) else "class_%s" % class_id
             )
 
-            boxes.append([
-                x1,
-                y1,
-                x2 - x1,
-                y2 - y1
-            ])
+            boxes.append([x1, y1, x2 - x1, y2 - y1])
 
-            confidences.append(
-                confidence
-            )
+            confidences.append(confidence)
 
-            class_ids.append(
-                class_id
-            )
+            class_ids.append(class_id)
 
         # End-to-end detections were already decoded.
 
         if detections:
-
             return detections[:MAX_OBJECTS]
 
         # Standard YOLO NMS.
 
-        selected = perform_nms(
-            boxes,
-            confidences,
-            OBJECT_SCORE_THRESHOLD,
-            OBJECT_NMS_THRESHOLD
-        )
+        selected = perform_nms(boxes, confidences, OBJECT_SCORE_THRESHOLD, OBJECT_NMS_THRESHOLD)
 
         for index in selected:
-
-            x, y, box_width, box_height = (
-                boxes[index]
-            )
+            x, y, box_width, box_height = boxes[index]
 
             class_id = class_ids[index]
 
             label = (
-                COCO_LABELS[class_id]
-                if 0 <= class_id < len(COCO_LABELS)
-                else "class_%s" % class_id
+                COCO_LABELS[class_id] if 0 <= class_id < len(COCO_LABELS) else "class_%s" % class_id
             )
 
-            detections.append({
-                "box": [
-                    x,
-                    y,
-                    x + box_width,
-                    y + box_height
-                ],
+            detections.append(
+                {
+                    "box": [x, y, x + box_width, y + box_height],
+                    "confidence": safe_json_number(confidences[index]),
+                    "class_id": class_id,
+                    "label": label,
+                }
+            )
 
-                "confidence": safe_json_number(
-                    confidences[index]
-                ),
-
-                "class_id": class_id,
-
-                "label": label
-            })
-
-        detections.sort(
-            key=lambda item: item["confidence"],
-            reverse=True
-        )
+        detections.sort(key=lambda item: item["confidence"], reverse=True)
 
         return detections[:MAX_OBJECTS]
 
@@ -1876,30 +1465,18 @@ class ModelManager:
         if self.yolo_net is None:
             return []
 
-        blob, scale, pad_x, pad_y = (
-            self.yolo_preprocess(frame)
-        )
+        blob, scale, pad_x, pad_y = self.yolo_preprocess(frame)
 
-        self.yolo_net.setInput(
-            blob
-        )
+        self.yolo_net.setInput(blob)
 
-        outputs = self.yolo_net.forward(
-            self.yolo_output_names
-        )
+        outputs = self.yolo_net.forward(self.yolo_output_names)
 
         if not outputs:
             return []
 
         output = outputs[0]
 
-        return self.decode_yolo(
-            frame,
-            output,
-            scale,
-            pad_x,
-            pad_y
-        )
+        return self.decode_yolo(frame, output, scale, pad_x, pad_y)
 
     # ===========================================================
     # FULL FRAME PROCESSING
@@ -1909,155 +1486,82 @@ class ModelManager:
 
         started = time.perf_counter()
 
-        frame = resize_frame(
-            frame
-        )
+        frame = resize_frame(frame)
 
         height, width = frame.shape[:2]
 
-        STATS.set_dimensions(
-            width,
-            height
-        )
+        STATS.set_dimensions(width, height)
 
-        results = {
-            "faces": [],
-            "hands": [],
-            "objects": []
-        }
+        results = {"faces": [], "hands": [], "objects": []}
 
         # -------------------------------------------------------
         # Face detection
         # -------------------------------------------------------
 
         if ENABLE_FACE and self.face_detector is not None:
-
             try:
-
-                results["faces"] = self.detect_faces(
-                    frame
-                )
+                results["faces"] = self.detect_faces(frame)
 
             except Exception as error:
+                LOG.error("[FACE] Detection failed: %s", error)
 
-                LOG.error(
-                    "[FACE] Detection failed: %s",
-                    error
-                )
-
-                STATS.increment(
-                    "errors"
-                )
+                STATS.increment("errors")
 
         # -------------------------------------------------------
         # Hand detection
         # -------------------------------------------------------
 
-        if (
-            ENABLE_HANDS
-            and self.palm_net is not None
-            and self.hand_net is not None
-        ):
-
+        if ENABLE_HANDS and self.palm_net is not None and self.hand_net is not None:
             try:
-
-                results["hands"] = self.detect_hands(
-                    frame
-                )
+                results["hands"] = self.detect_hands(frame)
 
             except Exception as error:
+                LOG.error("[HAND] Detection failed: %s", error)
 
-                LOG.error(
-                    "[HAND] Detection failed: %s",
-                    error
-                )
+                LOG.error(traceback.format_exc())
 
-                LOG.error(
-                    traceback.format_exc()
-                )
-
-                STATS.increment(
-                    "errors"
-                )
+                STATS.increment("errors")
 
         # -------------------------------------------------------
         # Object detection
         # -------------------------------------------------------
 
         if ENABLE_OBJECTS and self.yolo_net is not None:
-
             try:
-
-                results["objects"] = self.detect_objects(
-                    frame
-                )
+                results["objects"] = self.detect_objects(frame)
 
             except Exception as error:
+                LOG.error("[YOLO] Detection failed: %s", error)
 
-                LOG.error(
-                    "[YOLO] Detection failed: %s",
-                    error
-                )
+                LOG.error(traceback.format_exc())
 
-                LOG.error(
-                    traceback.format_exc()
-                )
-
-                STATS.increment(
-                    "errors"
-                )
+                STATS.increment("errors")
 
         # -------------------------------------------------------
         # Processing statistics
         # -------------------------------------------------------
 
-        elapsed_ms = (
-            time.perf_counter() - started
-        ) * 1000.0
+        elapsed_ms = (time.perf_counter() - started) * 1000.0
 
-        STATS.add_processing_time(
-            elapsed_ms
-        )
+        STATS.add_processing_time(elapsed_ms)
 
-        STATS.increment(
-            "frames_processed"
-        )
+        STATS.increment("frames_processed")
 
-        STATS.increment(
-            "face_detections",
-            len(results["faces"])
-        )
+        STATS.increment("face_detections", len(results["faces"]))
 
-        STATS.increment(
-            "hand_detections",
-            len(results["hands"])
-        )
+        STATS.increment("hand_detections", len(results["hands"]))
 
-        STATS.increment(
-            "object_detections",
-            len(results["objects"])
-        )
+        STATS.increment("object_detections", len(results["objects"]))
 
         results["meta"] = {
             "width": width,
             "height": height,
-
-            "processing_ms": round(
-                elapsed_ms,
-                2
-            ),
-
+            "processing_ms": round(elapsed_ms, 2),
             "timestamp": timestamp(),
-
             "opencv": cv2.__version__,
-
-            "fps_estimate": round(
-                1000.0 / max(elapsed_ms, 0.001),
-                2
-            )
+            "fps_estimate": round(1000.0 / max(elapsed_ms, 0.001), 2),
         }
         return results
-
 
 
 # ===============================================================
@@ -4296,39 +3800,33 @@ window.addEventListener(
 # AIOHTTP APPLICATION
 # ===============================================================
 
-class LiveVisionServer:
 
+class LiveVisionServer:
     def __init__(self):
 
-        self.app = web.Application(
-            client_max_size=MAX_FRAME_SIZE
-        )
+        self.app = web.Application(client_max_size=MAX_FRAME_SIZE)
 
-        self.app.add_routes([
-            web.get("/", self.index),
-            web.get("/ws", self.websocket_handler),
-            web.get("/api/status", self.status_handler),
-            web.get("/health", self.health_handler),
-            web.get("/favicon.ico", self.favicon_handler)
-        ])
+        self.app.add_routes(
+            [
+                web.get("/", self.index),
+                web.get("/ws", self.websocket_handler),
+                web.get("/api/status", self.status_handler),
+                web.get("/health", self.health_handler),
+                web.get("/favicon.ico", self.favicon_handler),
+            ]
+        )
 
         self.clients = set()
 
         self.started_at = time.time()
 
-        self.frame_semaphore = asyncio.Semaphore(
-            1
-        )
+        self.frame_semaphore = asyncio.Semaphore(1)
 
         self.processing_lock = asyncio.Lock()
 
-        self.app.on_startup.append(
-            self.startup
-        )
+        self.app.on_startup.append(self.startup)
 
-        self.app.on_shutdown.append(
-            self.shutdown
-        )
+        self.app.on_shutdown.append(self.shutdown)
 
     # -----------------------------------------------------------
     # Startup
@@ -4336,25 +3834,15 @@ class LiveVisionServer:
 
     async def startup(self, app):
 
-        LOG.info(
-            "Starting LiveVision backend"
-        )
+        LOG.info("Starting LiveVision backend")
 
-        LOG.info(
-            "Loading ONNX models..."
-        )
+        LOG.info("Loading ONNX models...")
 
-        await asyncio.to_thread(
-            MODELS.load_models
-        )
+        await asyncio.to_thread(MODELS.load_models)
 
-        LOG.info(
-            "Model initialization finished"
-        )
+        LOG.info("Model initialization finished")
 
-        LOG.info(
-            "HTTP server ready"
-        )
+        LOG.info("HTTP server ready")
 
     # -----------------------------------------------------------
     # Shutdown
@@ -4362,28 +3850,18 @@ class LiveVisionServer:
 
     async def shutdown(self, app):
 
-        LOG.info(
-            "Shutting down LiveVision"
-        )
+        LOG.info("Shutting down LiveVision")
 
         for client in list(self.clients):
-
             try:
-
-                await client.close(
-                    code=1001,
-                    message=b"Server shutdown"
-                )
+                await client.close(code=1001, message=b"Server shutdown")
 
             except Exception:
                 pass
 
         self.clients.clear()
 
-        LOG.info(
-            "Final statistics: %s",
-            STATS.snapshot()
-        )
+        LOG.info("Final statistics: %s", STATS.snapshot())
 
     # -----------------------------------------------------------
     # Index
@@ -4391,11 +3869,7 @@ class LiveVisionServer:
 
     async def index(self, request):
 
-        return web.Response(
-            text=HTML_PAGE,
-            content_type="text/html",
-            charset="utf-8"
-        )
+        return web.Response(text=HTML_PAGE, content_type="text/html", charset="utf-8")
 
     # -----------------------------------------------------------
     # Favicon
@@ -4403,9 +3877,7 @@ class LiveVisionServer:
 
     async def favicon_handler(self, request):
 
-        return web.Response(
-            status=204
-        )
+        return web.Response(status=204)
 
     # -----------------------------------------------------------
     # Health
@@ -4415,21 +3887,17 @@ class LiveVisionServer:
 
         statuses = MODEL_STATUS.snapshot()
 
-        return web.json_response({
-            "status": "running",
-
-            "application": APP_NAME,
-
-            "version": APP_VERSION,
-
-            "codename": APP_CODENAME,
-
-            "models": statuses,
-
-            "statistics": STATS.snapshot(),
-
-            "timestamp": timestamp()
-        })
+        return web.json_response(
+            {
+                "status": "running",
+                "application": APP_NAME,
+                "version": APP_VERSION,
+                "codename": APP_CODENAME,
+                "models": statuses,
+                "statistics": STATS.snapshot(),
+                "timestamp": timestamp(),
+            }
+        )
 
     # -----------------------------------------------------------
     # Status
@@ -4437,41 +3905,31 @@ class LiveVisionServer:
 
     async def status_handler(self, request):
 
-        return web.json_response({
-            "application": APP_NAME,
-
-            "version": APP_VERSION,
-
-            "models": MODEL_STATUS.snapshot(),
-
-            "statistics": STATS.snapshot(),
-
-            "server": {
-                "host": HOST,
-                "port": PORT,
-                "python": platform.python_version(),
-                "platform": platform.platform(),
-                "opencv": cv2.__version__,
-                "numpy": np.__version__
+        return web.json_response(
+            {
+                "application": APP_NAME,
+                "version": APP_VERSION,
+                "models": MODEL_STATUS.snapshot(),
+                "statistics": STATS.snapshot(),
+                "server": {
+                    "host": HOST,
+                    "port": PORT,
+                    "python": platform.python_version(),
+                    "platform": platform.platform(),
+                    "opencv": cv2.__version__,
+                    "numpy": np.__version__,
+                },
             }
-        })
+        )
 
     # -----------------------------------------------------------
     # WebSocket error helper
     # -----------------------------------------------------------
 
-    async def send_error(
-        self,
-        websocket,
-        message
-    ):
+    async def send_error(self, websocket, message):
 
         try:
-
-            await websocket.send_json({
-                "type": "error",
-                "message": str(message)
-            })
+            await websocket.send_json({"type": "error", "message": str(message)})
 
         except Exception:
             pass
@@ -4483,11 +3941,7 @@ class LiveVisionServer:
     async def send_model_status(self, websocket):
 
         try:
-
-            await websocket.send_json({
-                "type": "status",
-                "models": MODEL_STATUS.snapshot()
-            })
+            await websocket.send_json({"type": "status", "models": MODEL_STATUS.snapshot()})
 
         except Exception:
             pass
@@ -4498,109 +3952,62 @@ class LiveVisionServer:
 
     async def websocket_handler(self, request):
 
-        websocket = web.WebSocketResponse(
-            heartbeat=30,
-            max_msg_size=MAX_FRAME_SIZE,
-            compress=False
+        websocket = web.WebSocketResponse(heartbeat=30, max_msg_size=MAX_FRAME_SIZE, compress=False)
+
+        await websocket.prepare(request)
+
+        self.clients.add(websocket)
+
+        STATS.increment("websocket_connections")
+
+        session_id = hex(id(websocket))[2:]
+
+        LOG.info("[WS] Client connected: %s", session_id)
+
+        await websocket.send_json(
+            {
+                "type": "hello",
+                "session": session_id,
+                "application": APP_NAME,
+                "version": APP_VERSION,
+                "models": MODEL_STATUS.snapshot(),
+            }
         )
-
-        await websocket.prepare(
-            request
-        )
-
-        self.clients.add(
-            websocket
-        )
-
-        STATS.increment(
-            "websocket_connections"
-        )
-
-        session_id = (
-            hex(id(websocket))[2:]
-        )
-
-        LOG.info(
-            "[WS] Client connected: %s",
-            session_id
-        )
-
-        await websocket.send_json({
-            "type": "hello",
-
-            "session": session_id,
-
-            "application": APP_NAME,
-
-            "version": APP_VERSION,
-
-            "models": MODEL_STATUS.snapshot()
-        })
 
         try:
-
             async for message in websocket:
-
                 if message.type == web.WSMsgType.BINARY:
-
-                    await self.handle_binary_frame(
-                        websocket,
-                        message.data
-                    )
+                    await self.handle_binary_frame(websocket, message.data)
 
                 elif message.type == web.WSMsgType.TEXT:
-
-                    await self.handle_text_message(
-                        websocket,
-                        message.data
-                    )
+                    await self.handle_text_message(websocket, message.data)
 
                 elif message.type == web.WSMsgType.ERROR:
-
-                    LOG.error(
-                        "[WS] WebSocket error: %s",
-                        websocket.exception()
-                    )
+                    LOG.error("[WS] WebSocket error: %s", websocket.exception())
 
                     break
 
                 elif message.type in (
                     web.WSMsgType.CLOSE,
                     web.WSMsgType.CLOSED,
-                    web.WSMsgType.CLOSING
+                    web.WSMsgType.CLOSING,
                 ):
-
                     break
 
         except asyncio.CancelledError:
-
             raise
 
         except Exception as error:
+            LOG.error("[WS] Client handler error: %s", error)
 
-            LOG.error(
-                "[WS] Client handler error: %s",
-                error
-            )
-
-            LOG.error(
-                traceback.format_exc()
-            )
+            LOG.error(traceback.format_exc())
 
         finally:
+            self.clients.discard(websocket)
 
-            self.clients.discard(
-                websocket
-            )
+            STATS.increment("websocket_disconnects")
 
-            STATS.increment(
-                "websocket_disconnects"
-            )
-
-            LOG.info(
-                "[WS] Client disconnected: %s",
-                session_id
-            )
+            LOG.info("[WS] Client disconnected: %s", session_id)
 
         return websocket
 
@@ -4608,150 +4015,80 @@ class LiveVisionServer:
     # Text messages
     # -----------------------------------------------------------
 
-    async def handle_text_message(
-        self,
-        websocket,
-        message
-    ):
+    async def handle_text_message(self, websocket, message):
 
         try:
-
-            data = json.loads(
-                message
-            )
+            data = json.loads(message)
 
         except Exception:
-
-            await self.send_error(
-                websocket,
-                "Invalid JSON message"
-            )
+            await self.send_error(websocket, "Invalid JSON message")
 
             return
 
-        command = data.get(
-            "command"
-        )
+        command = data.get("command")
 
         if command == "status":
-
-            await self.send_model_status(
-                websocket
-            )
+            await self.send_model_status(websocket)
 
             return
 
         if command == "ping":
-
-            await websocket.send_json({
-                "type": "pong",
-                "timestamp": timestamp()
-            })
+            await websocket.send_json({"type": "pong", "timestamp": timestamp()})
 
             return
 
         if command == "set_fps":
+            requested = int(data.get("fps", DEFAULT_FRAME_RATE))
 
-            requested = int(
-                data.get(
-                    "fps",
-                    DEFAULT_FRAME_RATE
-                )
-            )
+            requested = clamp(requested, MIN_FRAME_RATE, MAX_FRAME_RATE)
 
-            requested = clamp(
-                requested,
-                MIN_FRAME_RATE,
-                MAX_FRAME_RATE
-            )
-
-            await websocket.send_json({
-                "type": "ack",
-                "fps": requested
-            })
+            await websocket.send_json({"type": "ack", "fps": requested})
 
             return
 
-        await self.send_error(
-            websocket,
-            "Unknown command"
-        )
+        await self.send_error(websocket, "Unknown command")
 
     # -----------------------------------------------------------
     # Binary JPEG frames
     # -----------------------------------------------------------
 
-    async def handle_binary_frame(
-        self,
-        websocket,
-        frame_data
-    ):
+    async def handle_binary_frame(self, websocket, frame_data):
 
         if not frame_data:
-
-            STATS.increment(
-                "frames_rejected"
-            )
+            STATS.increment("frames_rejected")
 
             return
 
         if len(frame_data) > MAX_FRAME_SIZE:
+            STATS.increment("frames_rejected")
 
-            STATS.increment(
-                "frames_rejected"
-            )
-
-            await self.send_error(
-                websocket,
-                "Frame exceeds maximum size"
-            )
+            await self.send_error(websocket, "Frame exceeds maximum size")
 
             return
 
-        STATS.increment(
-            "frames_received"
-        )
+        STATS.increment("frames_received")
 
         # Decode the JPEG frame.
 
         try:
+            encoded = np.frombuffer(frame_data, dtype=np.uint8)
 
-            encoded = np.frombuffer(
-                frame_data,
-                dtype=np.uint8
-            )
-
-            frame = cv2.imdecode(
-                encoded,
-                cv2.IMREAD_COLOR
-            )
+            frame = cv2.imdecode(encoded, cv2.IMREAD_COLOR)
 
         except Exception as error:
+            STATS.increment("frames_rejected")
 
-            STATS.increment(
-                "frames_rejected"
-            )
-
-            await self.send_error(
-                websocket,
-                "JPEG decode failed: %s" % error
-            )
+            await self.send_error(websocket, "JPEG decode failed: %s" % error)
 
             return
 
         if frame is None:
-
-            STATS.increment(
-                "frames_rejected"
-            )
+            STATS.increment("frames_rejected")
 
             return
 
         if frame.ndim != 3:
-
-            STATS.increment(
-                "frames_rejected"
-            )
+            STATS.increment("frames_rejected")
 
             return
 
@@ -4762,41 +4099,22 @@ class LiveVisionServer:
         # on one cv2.dnn.Net is not safe.
 
         if self.frame_semaphore.locked():
-
-            STATS.increment(
-                "frames_rejected"
-            )
+            STATS.increment("frames_rejected")
 
             return
 
         async with self.frame_semaphore:
-
             try:
-
-                results = await asyncio.to_thread(
-                    MODELS.process_frame,
-                    frame
-                )
+                results = await asyncio.to_thread(MODELS.process_frame, frame)
 
             except Exception as error:
+                STATS.increment("errors")
 
-                STATS.increment(
-                    "errors"
-                )
+                LOG.error("[FRAME] Processing failed: %s", error)
 
-                LOG.error(
-                    "[FRAME] Processing failed: %s",
-                    error
-                )
+                LOG.error(traceback.format_exc())
 
-                LOG.error(
-                    traceback.format_exc()
-                )
-
-                await self.send_error(
-                    websocket,
-                    "Frame processing failed: %s" % error
-                )
+                await self.send_error(websocket, "Frame processing failed: %s" % error)
 
                 return
 
@@ -4824,89 +4142,54 @@ SERVER = LiveVisionServer()
 # SERVER STARTUP
 # ===============================================================
 
+
 def print_startup_banner():
 
     print()
 
-    print(
-        "=============================================================="
-    )
+    print("==============================================================")
 
-    print(
-        "             PyIMAnalisys LiveVision"
-    )
+    print("             PyIMAnalisys LiveVision")
 
-    print(
-        "                  OrbitABC 0.2.0"
-    )
+    print("                  OrbitABC 0.2.0")
 
-    print(
-        "=============================================================="
-    )
+    print("==============================================================")
 
-    print(
-        "Python:  %s" % platform.python_version()
-    )
+    print("Python:  %s" % platform.python_version())
 
-    print(
-        "OpenCV:  %s" % cv2.__version__
-    )
+    print("OpenCV:  %s" % cv2.__version__)
 
-    print(
-        "NumPy:   %s" % np.__version__
-    )
+    print("NumPy:   %s" % np.__version__)
 
-    print(
-        "aiohttp: aiohttp.web"
-    )
+    print("aiohttp: aiohttp.web")
 
-    print(
-        "Project: %s" % BASE_DIR
-    )
+    print("Project: %s" % BASE_DIR)
 
-    print(
-        "Host:    %s" % HOST
-    )
+    print("Host:    %s" % HOST)
 
-    print(
-        "Port:    %s" % PORT
-    )
+    print("Port:    %s" % PORT)
 
     print()
 
-    print(
-        "Dashboard:"
-    )
+    print("Dashboard:")
 
-    print(
-        "  http://127.0.0.1:%s" % PORT
-    )
+    print("  http://127.0.0.1:%s" % PORT)
 
     print()
 
-    print(
-        "Health:"
-    )
+    print("Health:")
 
-    print(
-        "  http://127.0.0.1:%s/health" % PORT
-    )
+    print("  http://127.0.0.1:%s/health" % PORT)
 
     print()
 
-    print(
-        "API:"
-    )
+    print("API:")
 
-    print(
-        "  http://127.0.0.1:%s/api/status" % PORT
-    )
+    print("  http://127.0.0.1:%s/api/status" % PORT)
 
     print()
 
-    print(
-        "=============================================================="
-    )
+    print("==============================================================")
 
     print()
 
@@ -4915,55 +4198,32 @@ def print_startup_banner():
 # MAIN
 # ===============================================================
 
+
 def main():
 
     print_startup_banner()
 
-    LOG.info(
-        "OpenCV: %s",
-        cv2.__version__
-    )
+    LOG.info("OpenCV: %s", cv2.__version__)
 
-    LOG.info(
-        "NumPy: %s",
-        np.__version__
-    )
+    LOG.info("NumPy: %s", np.__version__)
 
-    LOG.info(
-        "aiohttp: aiohttp.web"
-    )
+    LOG.info("aiohttp: aiohttp.web")
 
-    LOG.info(
-        "Project directory: %s",
-        BASE_DIR
-    )
+    LOG.info("Project directory: %s", BASE_DIR)
 
-    LOG.info(
-        "Server host: %s",
-        HOST
-    )
+    LOG.info("Server host: %s", HOST)
 
-    LOG.info(
-        "Server port: %s",
-        PORT
-    )
+    LOG.info("Server port: %s", PORT)
 
-    LOG.info(
-        "Model initialization will run during aiohttp startup"
-    )
+    LOG.info("Model initialization will run during aiohttp startup")
 
     web.run_app(
         SERVER.app,
-
         host=HOST,
-
         port=PORT,
-
         print=None,
-
         access_log=None,
-
-        shutdown_timeout=10
+        shutdown_timeout=10,
     )
 
 
@@ -4972,28 +4232,17 @@ def main():
 # ===============================================================
 
 if __name__ == "__main__":
-
     try:
-
         main()
 
     except KeyboardInterrupt:
-
         print()
 
-        LOG.info(
-            "LiveVision stopped by user"
-        )
+        LOG.info("LiveVision stopped by user")
 
     except Exception as error:
+        LOG.error("Fatal server error: %s", error)
 
-        LOG.error(
-            "Fatal server error: %s",
-            error
-        )
-
-        LOG.error(
-            traceback.format_exc()
-        )
+        LOG.error(traceback.format_exc())
 
         sys.exit(1)

@@ -86,8 +86,7 @@ APP_VERSION = "2.0.0"
 APP_AUTHOR = "PyIMAnalisys"
 
 APP_DESCRIPTION = (
-    "Interactive PyTorch image generation frontend "
-    "with optional Diffusers integration."
+    "Interactive PyTorch image generation frontend with optional Diffusers integration."
 )
 
 DEFAULT_WIDTH = 512
@@ -97,9 +96,7 @@ DEFAULT_GUIDANCE = 7.5
 DEFAULT_SEED = -1
 DEFAULT_OUTPUT = "generated"
 
-DEFAULT_NEGATIVE_PROMPT = (
-    "low quality, blurry, distorted, malformed"
-)
+DEFAULT_NEGATIVE_PROMPT = "low quality, blurry, distorted, malformed"
 
 SUPPORTED_IMAGE_FORMATS = (
     "png",
@@ -152,16 +149,13 @@ except ImportError:
 # General utilities
 # ============================================================
 
+
 def timestamp() -> str:
-    return datetime.datetime.now().strftime(
-        "%Y-%m-%d %H:%M:%S"
-    )
+    return datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 
 def timestamp_filename() -> str:
-    return datetime.datetime.now().strftime(
-        "%Y%m%d_%H%M%S"
-    )
+    return datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
 
 
 def ensure_directory(path: Path) -> Path:
@@ -343,8 +337,8 @@ def ask_float(
 # Terminal interface
 # ============================================================
 
-class Terminal:
 
+class Terminal:
     WIDTH = 66
 
     @classmethod
@@ -406,15 +400,10 @@ class Terminal:
         percentage = current / total
         filled = int(width * percentage)
 
-        bar = (
-            "#" * filled
-            + "-" * (width - filled)
-        )
+        bar = "#" * filled + "-" * (width - filled)
 
         print(
-            f"\r[{bar}] "
-            f"{percentage * 100:6.2f}% "
-            f"{current}/{total}",
+            f"\r[{bar}] {percentage * 100:6.2f}% {current}/{total}",
             end="",
             flush=True,
         )
@@ -430,9 +419,7 @@ class Terminal:
         )
 
         for left, right in rows:
-            print(
-                f"{left:<{left_width}} : {right}"
-            )
+            print(f"{left:<{left_width}} : {right}")
 
     @staticmethod
     def menu(
@@ -451,8 +438,8 @@ class Terminal:
 # Logging
 # ============================================================
 
-class AppLogger:
 
+class AppLogger:
     def __init__(
         self,
         path: Path = DEFAULT_LOG_FILE,
@@ -461,16 +448,12 @@ class AppLogger:
         self.path = Path(path)
         ensure_directory(self.path.parent)
 
-        self.logger = logging.getLogger(
-            "pyimgen"
-        )
+        self.logger = logging.getLogger("pyimgen")
 
         self.logger.setLevel(level)
         self.logger.handlers.clear()
 
-        formatter = logging.Formatter(
-            "%(asctime)s [%(levelname)s] %(message)s"
-        )
+        formatter = logging.Formatter("%(asctime)s [%(levelname)s] %(message)s")
 
         file_handler = logging.FileHandler(
             self.path,
@@ -504,9 +487,9 @@ LOGGER = AppLogger()
 # Hardware detection
 # ============================================================
 
+
 @dataclass
 class HardwareInfo:
-
     device: str
     device_name: str
     dtype_name: str
@@ -518,14 +501,10 @@ class HardwareInfo:
 
 
 class Hardware:
-
     @staticmethod
     def detect_mps() -> bool:
         try:
-            return (
-                hasattr(torch.backends, "mps")
-                and torch.backends.mps.is_available()
-            )
+            return hasattr(torch.backends, "mps") and torch.backends.mps.is_available()
         except Exception:
             return False
 
@@ -583,9 +562,7 @@ class Hardware:
             try:
                 device_name = torch.cuda.get_device_name(0)
 
-                vram = torch.cuda.get_device_properties(
-                    0
-                ).total_memory
+                vram = torch.cuda.get_device_properties(0).total_memory
 
             except Exception:
                 pass
@@ -613,21 +590,21 @@ class Hardware:
 
         Terminal.section("Hardware")
 
-        Terminal.table([
-            ("PyTorch", torch.__version__),
-            ("Device", info.device),
-            ("Device name", info.device_name),
-            ("Precision", info.dtype_name),
-            ("CUDA", str(info.cuda_available)),
-            ("MPS", str(info.mps_available)),
-            ("CPU cores", str(info.cpu_count)),
-            (
-                "VRAM",
-                human_size(info.vram_bytes)
-                if info.vram_bytes
-                else "Unavailable",
-            ),
-        ])
+        Terminal.table(
+            [
+                ("PyTorch", torch.__version__),
+                ("Device", info.device),
+                ("Device name", info.device_name),
+                ("Precision", info.dtype_name),
+                ("CUDA", str(info.cuda_available)),
+                ("MPS", str(info.mps_available)),
+                ("CPU cores", str(info.cpu_count)),
+                (
+                    "VRAM",
+                    human_size(info.vram_bytes) if info.vram_bytes else "Unavailable",
+                ),
+            ]
+        )
 
         return info
 
@@ -636,9 +613,9 @@ class Hardware:
 # Configuration data
 # ============================================================
 
+
 @dataclass
 class GenerationSettings:
-
     prompt: str = ""
     negative_prompt: str = ""
 
@@ -682,55 +659,36 @@ class GenerationSettings:
             raise ValueError("Guidance cannot be negative.")
 
         if self.width < 64 or self.height < 64:
-            raise ValueError(
-                "Image dimensions must be at least 64."
-            )
+            raise ValueError("Image dimensions must be at least 64.")
 
         if self.width > 8192 or self.height > 8192:
-            raise ValueError(
-                "Image dimensions cannot exceed 8192."
-            )
+            raise ValueError("Image dimensions cannot exceed 8192.")
 
         if self.width % 8 or self.height % 8:
-            raise ValueError(
-                "Dimensions must be divisible by 8."
-            )
+            raise ValueError("Dimensions must be divisible by 8.")
 
         if self.class_id is not None:
             if self.class_id < 0:
-                raise ValueError(
-                    "Class ID cannot be negative."
-                )
+                raise ValueError("Class ID cannot be negative.")
 
         if self.seed < -1:
-            raise ValueError(
-                "Seed must be -1 or a positive integer."
-            )
+            raise ValueError("Seed must be -1 or a positive integer.")
 
         if self.batch_count < 1:
-            raise ValueError(
-                "Batch count must be positive."
-            )
+            raise ValueError("Batch count must be positive.")
 
         if self.batch_count > 100:
-            raise ValueError(
-                "Batch count cannot exceed 100."
-            )
+            raise ValueError("Batch count cannot exceed 100.")
 
         if self.image_format not in SUPPORTED_IMAGE_FORMATS:
-            raise ValueError(
-                "Unsupported image format."
-            )
+            raise ValueError("Unsupported image format.")
 
         if not 1 <= self.jpeg_quality <= 100:
-            raise ValueError(
-                "JPEG quality must be between 1 and 100."
-            )
+            raise ValueError("JPEG quality must be between 1 and 100.")
 
 
 @dataclass
 class ModelSettings:
-
     source: str = ""
     source_type: str = "auto"
 
@@ -748,8 +706,8 @@ class ModelSettings:
 # Configuration manager
 # ============================================================
 
-class ConfigurationManager:
 
+class ConfigurationManager:
     def __init__(
         self,
         path: Path = DEFAULT_CONFIG_FILE,
@@ -789,16 +747,12 @@ class ConfigurationManager:
 
         temporary.replace(self.path)
 
-        LOGGER.info(
-            f"Configuration saved to {self.path}"
-        )
+        LOGGER.info(f"Configuration saved to {self.path}")
 
     def load(self) -> dict[str, Any]:
 
         if not self.path.is_file():
-            raise FileNotFoundError(
-                f"Configuration not found: {self.path}"
-            )
+            raise FileNotFoundError(f"Configuration not found: {self.path}")
 
         with self.path.open(
             "r",
@@ -807,9 +761,7 @@ class ConfigurationManager:
             payload = json.load(file)
 
         if not isinstance(payload, dict):
-            raise ValueError(
-                "Invalid configuration format."
-            )
+            raise ValueError("Invalid configuration format.")
 
         return payload
 
@@ -824,9 +776,7 @@ class ConfigurationManager:
             payload = json.load(file)
 
         if not isinstance(payload, dict):
-            raise ValueError(
-                "Imported configuration must be an object."
-            )
+            raise ValueError("Imported configuration must be an object.")
 
         return payload
 
@@ -872,11 +822,7 @@ class ConfigurationManager:
 
         allowed = GenerationSettings.__dataclass_fields__
 
-        filtered = {
-            key: value
-            for key, value in values.items()
-            if key in allowed
-        }
+        filtered = {key: value for key, value in values.items() if key in allowed}
 
         return GenerationSettings(**filtered)
 
@@ -892,11 +838,7 @@ class ConfigurationManager:
 
         allowed = ModelSettings.__dataclass_fields__
 
-        filtered = {
-            key: value
-            for key, value in values.items()
-            if key in allowed
-        }
+        filtered = {key: value for key, value in values.items() if key in allowed}
 
         return ModelSettings(**filtered)
 
@@ -905,8 +847,8 @@ class ConfigurationManager:
 # Optional dependency detection
 # ============================================================
 
-class OptionalDependencies:
 
+class OptionalDependencies:
     PACKAGES = {
         "diffusers": "diffusers",
         "transformers": "transformers",
@@ -926,10 +868,7 @@ class OptionalDependencies:
     @classmethod
     def inspect(cls) -> dict[str, bool]:
 
-        return {
-            name: cls.available(module)
-            for name, module in cls.PACKAGES.items()
-        }
+        return {name: cls.available(module) for name, module in cls.PACKAGES.items()}
 
     @classmethod
     def display(cls) -> None:
@@ -944,19 +883,16 @@ class OptionalDependencies:
     def require_diffusers(cls) -> None:
 
         if not cls.available("diffusers"):
-            raise RuntimeError(
-                "Diffusers is missing. Install it with "
-                "'pip install diffusers'."
-            )
+            raise RuntimeError("Diffusers is missing. Install it with 'pip install diffusers'.")
 
 
 # ============================================================
 # Model format detection
 # ============================================================
 
+
 @dataclass
 class ModelDetection:
-
     path: Path
     model_type: str
     is_directory: bool
@@ -967,7 +903,6 @@ class ModelDetection:
 
 
 class ModelDetector:
-
     @staticmethod
     def directory_size(path: Path) -> int:
 
@@ -996,25 +931,14 @@ class ModelDetector:
 
         unet_config = path / "unet" / "config.json"
 
-        scheduler_config = (
-            path
-            / "scheduler"
-            / "scheduler_config.json"
-        )
+        scheduler_config = path / "scheduler" / "scheduler_config.json"
 
-        return (
-            unet_config.is_file()
-            and scheduler_config.is_file()
-        )
+        return unet_config.is_file() and scheduler_config.is_file()
 
     @staticmethod
     def is_checkpoint(path: Path) -> bool:
 
-        return (
-            path.is_file()
-            and path.suffix.lower()
-            in SUPPORTED_CHECKPOINT_EXTENSIONS
-        )
+        return path.is_file() and path.suffix.lower() in SUPPORTED_CHECKPOINT_EXTENSIONS
 
     @classmethod
     def detect(
@@ -1030,12 +954,7 @@ class ModelDetector:
 
         checkpoint = cls.is_checkpoint(path)
 
-        has_config = (
-            path.is_dir()
-            and (
-                path / "config.json"
-            ).is_file()
-        )
+        has_config = path.is_dir() and (path / "config.json").is_file()
 
         if diffusers_model:
             model_type = "diffusers"
@@ -1053,11 +972,7 @@ class ModelDetector:
             model_type = "remote-or-missing"
 
         size = (
-            cls.directory_size(path)
-            if directory
-            else path.stat().st_size
-            if path.is_file()
-            else 0
+            cls.directory_size(path) if directory else path.stat().st_size if path.is_file() else 0
         )
 
         return ModelDetection(
@@ -1077,15 +992,17 @@ class ModelDetector:
 
         Terminal.section("Model inspection")
 
-        Terminal.table([
-            ("Path", str(result.path)),
-            ("Type", result.model_type),
-            ("Directory", str(result.is_directory)),
-            ("Diffusers", str(result.is_diffusers)),
-            ("Checkpoint", str(result.is_checkpoint)),
-            ("Config", str(result.has_config)),
-            ("Size", human_size(result.size_bytes)),
-        ])
+        Terminal.table(
+            [
+                ("Path", str(result.path)),
+                ("Type", result.model_type),
+                ("Directory", str(result.is_directory)),
+                ("Diffusers", str(result.is_diffusers)),
+                ("Checkpoint", str(result.is_checkpoint)),
+                ("Config", str(result.has_config)),
+                ("Size", human_size(result.size_bytes)),
+            ]
+        )
 
         return result
 
@@ -1094,8 +1011,8 @@ class ModelDetector:
 # Local model discovery
 # ============================================================
 
-class ModelDiscovery:
 
+class ModelDiscovery:
     SEARCH_DIRECTORIES = [
         Path.cwd(),
         Path.cwd() / "models",
@@ -1134,7 +1051,6 @@ class ModelDiscovery:
             iterator = directory.iterdir()
 
         for item in iterator:
-
             if not item.is_dir():
                 continue
 
@@ -1160,14 +1076,11 @@ class ModelDiscovery:
         found = []
 
         for directory in directories:
-            found.extend(
-                cls.search_directory(directory)
-            )
+            found.extend(cls.search_directory(directory))
 
         unique = []
 
         for path in found:
-
             resolved = path.resolve()
 
             if resolved not in unique:
@@ -1183,9 +1096,7 @@ class ModelDiscovery:
         Terminal.section("Detected local models")
 
         if not models:
-            Terminal.warning(
-                "No local Diffusers models were found."
-            )
+            Terminal.warning("No local Diffusers models were found.")
             return []
 
         for index, model in enumerate(models, 1):
@@ -1215,8 +1126,8 @@ class ModelDiscovery:
 # Model configuration inspection
 # ============================================================
 
-class ModelInspector:
 
+class ModelInspector:
     @staticmethod
     def read_json(path: Path) -> dict[str, Any]:
 
@@ -1227,9 +1138,7 @@ class ModelInspector:
             result = json.load(file)
 
         if not isinstance(result, dict):
-            raise ValueError(
-                "Expected a JSON object."
-            )
+            raise ValueError("Expected a JSON object.")
 
         return result
 
@@ -1244,16 +1153,13 @@ class ModelInspector:
         index = directory / "model_index.json"
 
         if not index.is_file():
-            raise FileNotFoundError(
-                "model_index.json was not found."
-            )
+            raise FileNotFoundError("model_index.json was not found.")
 
         data = cls.read_json(index)
 
         Terminal.section("Diffusers model configuration")
 
         for key, value in data.items():
-
             if key.startswith("_"):
                 continue
 
@@ -1274,7 +1180,6 @@ class ModelInspector:
         components = []
 
         for item in directory.iterdir():
-
             if item.is_dir():
                 components.append(item.name)
 
@@ -1302,13 +1207,12 @@ class ModelInspector:
 # Model source selection
 # ============================================================
 
-class ModelSourceSelector:
 
+class ModelSourceSelector:
     @staticmethod
     def manual_directory() -> str:
 
         while True:
-
             value = ask("Local model directory")
 
             if not value:
@@ -1317,15 +1221,11 @@ class ModelSourceSelector:
             path = normalize_path(value)
 
             if not path.is_dir():
-                Terminal.error(
-                    "That directory does not exist."
-                )
+                Terminal.error("That directory does not exist.")
                 continue
 
             if not ModelDetector.is_diffusers(path):
-                Terminal.warning(
-                    "This does not look like a Diffusers model."
-                )
+                Terminal.warning("This does not look like a Diffusers model.")
 
                 if not ask_yes_no(
                     "Try loading it anyway?",
@@ -1339,7 +1239,6 @@ class ModelSourceSelector:
     def huggingface_identifier() -> str:
 
         while True:
-
             value = ask("Hugging Face model ID")
 
             if value.strip():
@@ -1368,7 +1267,6 @@ class ModelSourceSelector:
         )
 
         if choice == 1:
-
             source = cls.manual_directory()
 
             return ModelSettings(
@@ -1377,7 +1275,6 @@ class ModelSourceSelector:
             )
 
         if choice == 2:
-
             source = cls.huggingface_identifier()
 
             return ModelSettings(
@@ -1386,7 +1283,6 @@ class ModelSourceSelector:
             )
 
         if choice == 3:
-
             selected = ModelDiscovery.select()
 
             if selected is not None:
@@ -1395,9 +1291,7 @@ class ModelSourceSelector:
                     source_type="local",
                 )
 
-            Terminal.warning(
-                "No models detected. Enter a model ID instead."
-            )
+            Terminal.warning("No models detected. Enter a model ID instead.")
 
             source = cls.huggingface_identifier()
 
@@ -1418,8 +1312,8 @@ class ModelSourceSelector:
 # Pipeline loading
 # ============================================================
 
-class PipelineLoader:
 
+class PipelineLoader:
     def __init__(
         self,
         model: ModelSettings,
@@ -1445,8 +1339,7 @@ class PipelineLoader:
 
         except ImportError as exc:
             raise RuntimeError(
-                "Diffusers is required for this model type. "
-                "Install it using: pip install diffusers"
+                "Diffusers is required for this model type. Install it using: pip install diffusers"
             ) from exc
 
     def validate_source(self) -> None:
@@ -1454,9 +1347,7 @@ class PipelineLoader:
         source = self.model.source
 
         if not source:
-            raise ValueError(
-                "No model source was specified."
-            )
+            raise ValueError("No model source was specified.")
 
         detection = ModelDetector.detect(source)
 
@@ -1470,8 +1361,7 @@ class PipelineLoader:
         if detection.is_directory:
             if not detection.is_diffusers:
                 raise RuntimeError(
-                    "The local directory does not appear to contain "
-                    "a Diffusers model_index.json."
+                    "The local directory does not appear to contain a Diffusers model_index.json."
                 )
 
     def load(self):
@@ -1481,24 +1371,15 @@ class PipelineLoader:
 
         Terminal.section("Loading model")
 
-        Terminal.info(
-            f"Source: {self.model.source}"
-        )
+        Terminal.info(f"Source: {self.model.source}")
 
-        Terminal.info(
-            f"Device: {self.device}"
-        )
+        Terminal.info(f"Device: {self.device}")
 
-        Terminal.info(
-            f"Precision: {self.dtype}"
-        )
+        Terminal.info(f"Precision: {self.dtype}")
 
         arguments = {
             "torch_dtype": self.dtype,
-            "local_files_only": (
-                self.model.local_files_only
-                or self.generation.local_files_only
-            ),
+            "local_files_only": (self.model.local_files_only or self.generation.local_files_only),
         }
 
         if self.model.revision:
@@ -1510,12 +1391,9 @@ class PipelineLoader:
         if self.model.cache_dir:
             arguments["cache_dir"] = self.model.cache_dir
 
-        LOGGER.info(
-            f"Loading model {self.model.source}"
-        )
+        LOGGER.info(f"Loading model {self.model.source}")
 
         try:
-
             self.pipeline = pipeline_class.from_pretrained(
                 self.model.source,
                 **arguments,
@@ -1525,25 +1403,18 @@ class PipelineLoader:
 
             self.configure_pipeline()
 
-            Terminal.success(
-                "Model loaded successfully."
-            )
+            Terminal.success("Model loaded successfully.")
 
             LOGGER.info("Pipeline loaded.")
 
             return self.pipeline
 
         except Exception as exc:
-
-            LOGGER.exception(
-                "Model loading failed."
-            )
+            LOGGER.exception("Model loading failed.")
 
             self.pipeline = None
 
-            raise RuntimeError(
-                f"Could not load model: {exc}"
-            ) from exc
+            raise RuntimeError(f"Could not load model: {exc}") from exc
 
     def configure_pipeline(self) -> None:
 
@@ -1551,14 +1422,11 @@ class PipelineLoader:
             return
 
         try:
-            self.pipeline.set_progress_bar_config(
-                disable=True
-            )
+            self.pipeline.set_progress_bar_config(disable=True)
         except Exception:
             pass
 
         if self.device == "cuda":
-
             if hasattr(
                 self.pipeline,
                 "enable_attention_slicing",
@@ -1585,21 +1453,17 @@ class PipelineLoader:
 # Pipeline compatibility
 # ============================================================
 
-class PipelineCompatibility:
 
+class PipelineCompatibility:
     @staticmethod
     def signature(pipeline) -> inspect.Signature:
 
-        return inspect.signature(
-            pipeline.__call__
-        )
+        return inspect.signature(pipeline.__call__)
 
     @classmethod
     def parameters(cls, pipeline) -> set[str]:
 
-        return set(
-            cls.signature(pipeline).parameters.keys()
-        )
+        return set(cls.signature(pipeline).parameters.keys())
 
     @classmethod
     def supports(
@@ -1637,20 +1501,12 @@ class PipelineCompatibility:
             "num_inference_steps",
         )
 
-        missing = [
-            name
-            for name in required
-            if name not in parameters
-        ]
+        missing = [name for name in required if name not in parameters]
 
         if missing:
-            raise RuntimeError(
-                "Pipeline does not expose required arguments: "
-                + ", ".join(missing)
-            )
+            raise RuntimeError("Pipeline does not expose required arguments: " + ", ".join(missing))
 
         if settings.class_id is not None:
-
             argument = cls.supports_class_id(pipeline)
 
             if argument is None:
@@ -1665,8 +1521,8 @@ class PipelineCompatibility:
 # Random seed management
 # ============================================================
 
-class SeedManager:
 
+class SeedManager:
     @staticmethod
     def random_seed() -> int:
 
@@ -1689,9 +1545,7 @@ class SeedManager:
         seed: int,
     ) -> torch.Generator:
 
-        return torch.Generator(
-            device=device
-        ).manual_seed(seed)
+        return torch.Generator(device=device).manual_seed(seed)
 
     @staticmethod
     def seed_python(seed: int) -> None:
@@ -1715,8 +1569,8 @@ class SeedManager:
 # Class ID handling
 # ============================================================
 
-class ClassIDManager:
 
+class ClassIDManager:
     @staticmethod
     def parse(value: Optional[str]) -> Optional[int]:
 
@@ -1729,16 +1583,12 @@ class ClassIDManager:
             return None
 
         if not is_integer(value):
-            raise ValueError(
-                "Class ID must be an integer."
-            )
+            raise ValueError("Class ID must be an integer.")
 
         result = int(value)
 
         if result < 0:
-            raise ValueError(
-                "Class ID cannot be negative."
-            )
+            raise ValueError("Class ID cannot be negative.")
 
         return result
 
@@ -1761,16 +1611,10 @@ class ClassIDManager:
         if settings.class_id is None:
             return arguments
 
-        parameter = (
-            PipelineCompatibility.supports_class_id(
-                pipeline
-            )
-        )
+        parameter = PipelineCompatibility.supports_class_id(pipeline)
 
         if parameter is None:
-            raise RuntimeError(
-                "This model does not support class conditioning."
-            )
+            raise RuntimeError("This model does not support class conditioning.")
 
         device = Hardware.detect_device()
 
@@ -1787,8 +1631,8 @@ class ClassIDManager:
 # Generation progress
 # ============================================================
 
-class GenerationProgress:
 
+class GenerationProgress:
     def __init__(self, total_steps: int):
 
         self.total_steps = max(
@@ -1826,8 +1670,8 @@ class GenerationProgress:
 # Generation callback
 # ============================================================
 
-class GenerationCallback:
 
+class GenerationCallback:
     def __init__(
         self,
         progress: GenerationProgress,
@@ -1851,8 +1695,8 @@ class GenerationCallback:
 # Image metadata
 # ============================================================
 
-class ImageMetadata:
 
+class ImageMetadata:
     @staticmethod
     def create(
         settings: GenerationSettings,
@@ -1881,9 +1725,7 @@ class ImageMetadata:
         metadata: dict[str, Any],
     ) -> None:
 
-        metadata_path = path.with_suffix(
-            path.suffix + ".json"
-        )
+        metadata_path = path.with_suffix(path.suffix + ".json")
 
         with metadata_path.open(
             "w",
@@ -1900,8 +1742,8 @@ class ImageMetadata:
 # Image output management
 # ============================================================
 
-class ImageOutput:
 
+class ImageOutput:
     def __init__(
         self,
         settings: GenerationSettings,
@@ -1910,9 +1752,7 @@ class ImageOutput:
 
     def output_directory(self) -> Path:
 
-        path = normalize_path(
-            self.settings.output
-        )
+        path = normalize_path(self.settings.output)
 
         if path.suffix.lower() in (
             ".png",
@@ -1929,9 +1769,7 @@ class ImageOutput:
         seed: int,
     ) -> Path:
 
-        output = normalize_path(
-            self.settings.output
-        )
+        output = normalize_path(self.settings.output)
 
         extension = self.settings.image_format
 
@@ -1940,24 +1778,16 @@ class ImageOutput:
             ".jpg",
             ".jpeg",
         ):
-
             base = output.with_suffix("")
 
             if self.settings.batch_count > 1:
-                base = Path(
-                    str(base) + f"_{index:03d}"
-                )
+                base = Path(str(base) + f"_{index:03d}")
 
-            return base.with_suffix(
-                "." + extension
-            )
+            return base.with_suffix("." + extension)
 
         ensure_directory(output)
 
-        name = (
-            f"image_{timestamp_filename()}_"
-            f"{index:03d}_{seed}.{extension}"
-        )
+        name = f"image_{timestamp_filename()}_{index:03d}_{seed}.{extension}"
 
         return output / name
 
@@ -1980,7 +1810,6 @@ class ImageOutput:
             "jpg",
             "jpeg",
         ):
-
             image = image.convert("RGB")
 
             image.save(
@@ -1991,7 +1820,6 @@ class ImageOutput:
             )
 
         else:
-
             image.save(
                 destination,
                 format="PNG",
@@ -2004,9 +1832,7 @@ class ImageOutput:
                 metadata,
             )
 
-        LOGGER.info(
-            f"Saved image: {destination}"
-        )
+        LOGGER.info(f"Saved image: {destination}")
 
         return destination
 
@@ -2015,8 +1841,8 @@ class ImageOutput:
 # Image preview
 # ============================================================
 
-class ImagePreview:
 
+class ImagePreview:
     @staticmethod
     def supported() -> bool:
 
@@ -2029,9 +1855,7 @@ class ImagePreview:
     ) -> bool:
 
         if not cls.supported():
-            Terminal.warning(
-                "Image preview is unavailable."
-            )
+            Terminal.warning("Image preview is unavailable.")
             return False
 
         try:
@@ -2039,10 +1863,7 @@ class ImagePreview:
             return True
 
         except Exception as exc:
-
-            Terminal.warning(
-                f"Preview failed: {exc}"
-            )
+            Terminal.warning(f"Preview failed: {exc}")
 
             return False
 
@@ -2052,13 +1873,10 @@ class ImagePreview:
         path = normalize_path(path)
 
         if not path.is_file():
-            Terminal.error(
-                "Image file does not exist."
-            )
+            Terminal.error("Image file does not exist.")
             return False
 
         try:
-
             with Image.open(path) as image:
                 image.load()
                 image.show()
@@ -2066,7 +1884,6 @@ class ImagePreview:
             return True
 
         except Exception as exc:
-
             Terminal.error(str(exc))
             return False
 
@@ -2075,8 +1892,8 @@ class ImagePreview:
 # Generation engine
 # ============================================================
 
-class GenerationEngine:
 
+class GenerationEngine:
     def __init__(
         self,
         pipeline,
@@ -2090,9 +1907,7 @@ class GenerationEngine:
 
         self.device = Hardware.detect_device()
 
-        self.output = ImageOutput(
-            settings
-        )
+        self.output = ImageOutput(settings)
 
     def build_arguments(
         self,
@@ -2113,17 +1928,13 @@ class GenerationEngine:
         }
 
         if self.settings.negative_prompt:
-            arguments["negative_prompt"] = (
-                self.settings.negative_prompt
-            )
+            arguments["negative_prompt"] = self.settings.negative_prompt
 
         if PipelineCompatibility.supports(
             self.pipeline,
             "callback_on_step_end",
         ):
-            arguments["callback_on_step_end"] = (
-                progress_callback
-            )
+            arguments["callback_on_step_end"] = progress_callback
 
         return ClassIDManager.apply(
             self.pipeline,
@@ -2136,65 +1947,51 @@ class GenerationEngine:
         index: int,
     ) -> Path:
 
-        seed = SeedManager.resolve(
-            self.settings.seed
-        )
+        seed = SeedManager.resolve(self.settings.seed)
 
-        progress = GenerationProgress(
-            self.settings.steps
-        )
+        progress = GenerationProgress(self.settings.steps)
 
-        callback = GenerationCallback(
-            progress
-        )
+        callback = GenerationCallback(progress)
 
         arguments = self.build_arguments(
             seed,
             callback,
         )
 
-        Terminal.section(
-            f"Generation {index}"
-        )
+        Terminal.section(f"Generation {index}")
 
-        Terminal.table([
-            ("Prompt", self.settings.prompt),
-            ("Seed", str(seed)),
-            ("Steps", str(self.settings.steps)),
-            ("Guidance", str(self.settings.guidance)),
-            (
-                "Resolution",
-                f"{self.settings.width}x{self.settings.height}",
-            ),
-            (
-                "Class ID",
-                str(self.settings.class_id)
-                if self.settings.class_id is not None
-                else "Disabled",
-            ),
-        ])
+        Terminal.table(
+            [
+                ("Prompt", self.settings.prompt),
+                ("Seed", str(seed)),
+                ("Steps", str(self.settings.steps)),
+                ("Guidance", str(self.settings.guidance)),
+                (
+                    "Resolution",
+                    f"{self.settings.width}x{self.settings.height}",
+                ),
+                (
+                    "Class ID",
+                    str(self.settings.class_id)
+                    if self.settings.class_id is not None
+                    else "Disabled",
+                ),
+            ]
+        )
 
         started = time.time()
 
         try:
-
             with torch.inference_mode():
-
-                result = self.pipeline(
-                    **arguments
-                )
+                result = self.pipeline(**arguments)
 
             progress.finish()
 
             if not hasattr(result, "images"):
-                raise RuntimeError(
-                    "Pipeline did not return an images collection."
-                )
+                raise RuntimeError("Pipeline did not return an images collection.")
 
             if not result.images:
-                raise RuntimeError(
-                    "Pipeline returned no images."
-                )
+                raise RuntimeError("Pipeline returned no images.")
 
             image = result.images[0]
 
@@ -2216,13 +2013,9 @@ class GenerationEngine:
 
             elapsed = time.time() - started
 
-            Terminal.success(
-                f"Saved: {destination}"
-            )
+            Terminal.success(f"Saved: {destination}")
 
-            Terminal.info(
-                f"Elapsed: {human_time(elapsed)}"
-            )
+            Terminal.info(f"Elapsed: {human_time(elapsed)}")
 
             if self.settings.preview:
                 ImagePreview.open(image)
@@ -2230,14 +2023,9 @@ class GenerationEngine:
             return destination
 
         except Exception as exc:
+            LOGGER.exception("Image generation failed.")
 
-            LOGGER.exception(
-                "Image generation failed."
-            )
-
-            raise RuntimeError(
-                f"Generation failed: {exc}"
-            ) from exc
+            raise RuntimeError(f"Generation failed: {exc}") from exc
 
     def generate_batch(self) -> list[Path]:
 
@@ -2256,10 +2044,7 @@ class GenerationEngine:
             1,
             self.settings.batch_count + 1,
         ):
-
-            destination = self.generate_one(
-                index
-            )
+            destination = self.generate_one(index)
 
             results.append(destination)
 
@@ -2267,10 +2052,12 @@ class GenerationEngine:
 
         Terminal.section("Batch completed")
 
-        Terminal.table([
-            ("Images", str(len(results))),
-            ("Elapsed", human_time(elapsed)),
-        ])
+        Terminal.table(
+            [
+                ("Images", str(len(results))),
+                ("Elapsed", human_time(elapsed)),
+            ]
+        )
 
         for result in results:
             print(f"- {result}")
@@ -2282,8 +2069,8 @@ class GenerationEngine:
 # Generation settings editor
 # ============================================================
 
-class SettingsEditor:
 
+class SettingsEditor:
     def __init__(
         self,
         settings: GenerationSettings,
@@ -2308,16 +2095,10 @@ class SettingsEditor:
 
         value = ask(
             "Class ID (empty disables it)",
-            (
-                str(self.settings.class_id)
-                if self.settings.class_id is not None
-                else ""
-            ),
+            (str(self.settings.class_id) if self.settings.class_id is not None else ""),
         )
 
-        self.settings.class_id = (
-            ClassIDManager.parse(value)
-        )
+        self.settings.class_id = ClassIDManager.parse(value)
 
     def edit_steps(self) -> None:
 
@@ -2388,9 +2169,7 @@ class SettingsEditor:
             2,
         )
 
-        self.settings.image_format = (
-            "png" if choice == 1 else "jpeg"
-        )
+        self.settings.image_format = "png" if choice == 1 else "jpeg"
 
     def edit_quality(self) -> None:
 
@@ -2444,38 +2223,40 @@ class SettingsEditor:
 
         Terminal.section("Generation settings")
 
-        Terminal.table([
-            ("Prompt", self.settings.prompt or "(empty)"),
-            (
-                "Negative prompt",
-                self.settings.negative_prompt or "(empty)",
-            ),
-            (
-                "Class ID",
-                str(self.settings.class_id)
-                if self.settings.class_id is not None
-                else "Disabled",
-            ),
-            ("Steps", str(self.settings.steps)),
-            ("Guidance", str(self.settings.guidance)),
-            ("Seed", str(self.settings.seed)),
-            (
-                "Resolution",
-                f"{self.settings.width}x{self.settings.height}",
-            ),
-            ("Output", self.settings.output),
-            ("Format", self.settings.image_format),
-            ("Batch", str(self.settings.batch_count)),
-            ("Preview", str(self.settings.preview)),
-        ])
+        Terminal.table(
+            [
+                ("Prompt", self.settings.prompt or "(empty)"),
+                (
+                    "Negative prompt",
+                    self.settings.negative_prompt or "(empty)",
+                ),
+                (
+                    "Class ID",
+                    str(self.settings.class_id)
+                    if self.settings.class_id is not None
+                    else "Disabled",
+                ),
+                ("Steps", str(self.settings.steps)),
+                ("Guidance", str(self.settings.guidance)),
+                ("Seed", str(self.settings.seed)),
+                (
+                    "Resolution",
+                    f"{self.settings.width}x{self.settings.height}",
+                ),
+                ("Output", self.settings.output),
+                ("Format", self.settings.image_format),
+                ("Batch", str(self.settings.batch_count)),
+                ("Preview", str(self.settings.preview)),
+            ]
+        )
 
 
 # ============================================================
 # Model settings editor
 # ============================================================
 
-class ModelSettingsEditor:
 
+class ModelSettingsEditor:
     def __init__(
         self,
         settings: ModelSettings,
@@ -2484,30 +2265,37 @@ class ModelSettingsEditor:
 
     def edit_source(self) -> None:
 
-        self.settings = (
-            ModelSourceSelector.interactive()
-        )
+        self.settings = ModelSourceSelector.interactive()
 
     def edit_revision(self) -> None:
 
-        self.settings.revision = ask(
-            "Revision",
-            self.settings.revision or "",
-        ) or None
+        self.settings.revision = (
+            ask(
+                "Revision",
+                self.settings.revision or "",
+            )
+            or None
+        )
 
     def edit_variant(self) -> None:
 
-        self.settings.variant = ask(
-            "Variant",
-            self.settings.variant or "",
-        ) or None
+        self.settings.variant = (
+            ask(
+                "Variant",
+                self.settings.variant or "",
+            )
+            or None
+        )
 
     def edit_cache(self) -> None:
 
-        self.settings.cache_dir = ask(
-            "Cache directory",
-            self.settings.cache_dir or "",
-        ) or None
+        self.settings.cache_dir = (
+            ask(
+                "Cache directory",
+                self.settings.cache_dir or "",
+            )
+            or None
+        )
 
     def edit_local_only(self) -> None:
 
@@ -2520,34 +2308,36 @@ class ModelSettingsEditor:
 
         Terminal.section("Model settings")
 
-        Terminal.table([
-            ("Source", self.settings.source),
-            ("Source type", self.settings.source_type),
-            (
-                "Revision",
-                self.settings.revision or "Default",
-            ),
-            (
-                "Variant",
-                self.settings.variant or "Default",
-            ),
-            (
-                "Cache",
-                self.settings.cache_dir or "Default",
-            ),
-            (
-                "Local only",
-                str(self.settings.local_files_only),
-            ),
-        ])
+        Terminal.table(
+            [
+                ("Source", self.settings.source),
+                ("Source type", self.settings.source_type),
+                (
+                    "Revision",
+                    self.settings.revision or "Default",
+                ),
+                (
+                    "Variant",
+                    self.settings.variant or "Default",
+                ),
+                (
+                    "Cache",
+                    self.settings.cache_dir or "Default",
+                ),
+                (
+                    "Local only",
+                    str(self.settings.local_files_only),
+                ),
+            ]
+        )
 
 
 # ============================================================
 # Profile manager
 # ============================================================
 
-class ProfileManager:
 
+class ProfileManager:
     def __init__(
         self,
         directory: Path = CONFIG_DIRECTORY / "profiles",
@@ -2560,9 +2350,7 @@ class ProfileManager:
         name = safe_filename(name)
 
         if not name:
-            raise ValueError(
-                "Profile name cannot be empty."
-            )
+            raise ValueError("Profile name cannot be empty.")
 
         return self.directory / f"{name}.json"
 
@@ -2595,9 +2383,7 @@ class ProfileManager:
 
     def list_profiles(self) -> list[Path]:
 
-        return sorted(
-            self.directory.glob("*.json")
-        )
+        return sorted(self.directory.glob("*.json"))
 
     def load(
         self,
@@ -2612,17 +2398,9 @@ class ProfileManager:
         ) as file:
             payload = json.load(file)
 
-        generation = (
-            ConfigurationManager.restore_generation(
-                payload
-            )
-        )
+        generation = ConfigurationManager.restore_generation(payload)
 
-        model = (
-            ConfigurationManager.restore_model(
-                payload
-            )
-        )
+        model = ConfigurationManager.restore_model(payload)
 
         return generation, model
 
@@ -2655,8 +2433,8 @@ class ProfileManager:
 # Image library
 # ============================================================
 
-class ImageLibrary:
 
+class ImageLibrary:
     def __init__(
         self,
         directory: str | Path = DEFAULT_OUTPUT,
@@ -2677,8 +2455,7 @@ class ImageLibrary:
         return sorted(
             path
             for path in self.directory.iterdir()
-            if path.is_file()
-            and path.suffix.lower() in extensions
+            if path.is_file() and path.suffix.lower() in extensions
         )
 
     def display(self) -> list[Path]:
@@ -2692,13 +2469,9 @@ class ImageLibrary:
             return []
 
         for index, path in enumerate(results, 1):
-
             size = path.stat().st_size
 
-            print(
-                f"[{index}] {path.name} "
-                f"({human_size(size)})"
-            )
+            print(f"[{index}] {path.name} ({human_size(size)})")
 
         return results
 
@@ -2716,17 +2489,15 @@ class ImageLibrary:
             len(results),
         )
 
-        ImagePreview.open_file(
-            results[choice - 1]
-        )
+        ImagePreview.open_file(results[choice - 1])
 
 
 # ============================================================
 # System diagnostics
 # ============================================================
 
-class Diagnostics:
 
+class Diagnostics:
     @staticmethod
     def python_info() -> dict[str, str]:
 
@@ -2755,19 +2526,23 @@ class Diagnostics:
 
         Terminal.section("Python")
 
-        Terminal.table([
-            ("Version", python["version"]),
-            ("Executable", python["executable"]),
-            ("Platform", python["platform"]),
-        ])
+        Terminal.table(
+            [
+                ("Version", python["version"]),
+                ("Executable", python["executable"]),
+                ("Platform", python["platform"]),
+            ]
+        )
 
         Terminal.section("PyTorch")
 
-        Terminal.table([
-            ("Version", pytorch["version"]),
-            ("CUDA", pytorch["cuda"]),
-            ("Device", pytorch["device"]),
-        ])
+        Terminal.table(
+            [
+                ("Version", pytorch["version"]),
+                ("CUDA", pytorch["cuda"]),
+                ("Device", pytorch["device"]),
+            ]
+        )
 
         OptionalDependencies.display()
 
@@ -2785,12 +2560,7 @@ class Diagnostics:
         }
 
         for name, path in paths.items():
-
-            state = (
-                "Exists"
-                if path.exists()
-                else "Missing"
-            )
+            state = "Exists" if path.exists() else "Missing"
 
             print(f"{name}: {path} ({state})")
 
@@ -2799,25 +2569,25 @@ class Diagnostics:
         path: str | Path = ".",
     ) -> None:
 
-        usage = shutil.disk_usage(
-            normalize_path(path)
-        )
+        usage = shutil.disk_usage(normalize_path(path))
 
         Terminal.section("Disk space")
 
-        Terminal.table([
-            ("Total", human_size(usage.total)),
-            ("Used", human_size(usage.used)),
-            ("Free", human_size(usage.free)),
-        ])
+        Terminal.table(
+            [
+                ("Total", human_size(usage.total)),
+                ("Used", human_size(usage.used)),
+                ("Free", human_size(usage.free)),
+            ]
+        )
 
 
 # ============================================================
 # Help system
 # ============================================================
 
-class HelpSystem:
 
+class HelpSystem:
     @staticmethod
     def overview() -> None:
 
@@ -2875,13 +2645,11 @@ class HelpSystem:
             ),
             (
                 "Hugging Face model",
-                "python3 pthimgen.py --model-name MODEL_ID "
-                "--prompt \"A mountain landscape\"",
+                'python3 pthimgen.py --model-name MODEL_ID --prompt "A mountain landscape"',
             ),
             (
                 "Local model",
-                "python3 pthimgen.py --model-dir ./models/model "
-                "--prompt \"A futuristic city\"",
+                'python3 pthimgen.py --model-dir ./models/model --prompt "A futuristic city"',
             ),
             (
                 "Fixed seed",
@@ -2902,8 +2670,8 @@ class HelpSystem:
 # Interactive application
 # ============================================================
 
-class InteractiveApplication:
 
+class InteractiveApplication:
     def __init__(self):
 
         self.generation = GenerationSettings()
@@ -2941,21 +2709,16 @@ class InteractiveApplication:
 
     def select_model(self) -> None:
 
-        self.model = (
-            ModelSourceSelector.interactive()
-        )
+        self.model = ModelSourceSelector.interactive()
 
         self.loader = None
         self.pipeline = None
 
     def edit_generation(self) -> None:
 
-        editor = SettingsEditor(
-            self.generation
-        )
+        editor = SettingsEditor(self.generation)
 
         while True:
-
             Terminal.header("Generation settings")
 
             editor.display()
@@ -3011,24 +2774,15 @@ class InteractiveApplication:
     def inspect_model(self) -> None:
 
         if not self.model.source:
-            Terminal.warning(
-                "Select a model first."
-            )
+            Terminal.warning("Select a model first.")
             return
 
-        detection = ModelDetector.display(
-            self.model.source
-        )
+        detection = ModelDetector.display(self.model.source)
 
         if detection.is_diffusers:
+            ModelInspector.inspect_diffusers(detection.path)
 
-            ModelInspector.inspect_diffusers(
-                detection.path
-            )
-
-            ModelInspector.inspect_components(
-                detection.path
-            )
+            ModelInspector.inspect_components(detection.path)
 
     def load_model(self) -> None:
 
@@ -3081,43 +2835,28 @@ class InteractiveApplication:
             self.model,
         )
 
-        Terminal.success(
-            f"Saved: {self.configuration.path}"
-        )
+        Terminal.success(f"Saved: {self.configuration.path}")
 
     def load_configuration(self) -> None:
 
         try:
-
             payload = self.configuration.load()
 
-            self.generation = (
-                ConfigurationManager.restore_generation(
-                    payload
-                )
-            )
+            self.generation = ConfigurationManager.restore_generation(payload)
 
-            self.model = (
-                ConfigurationManager.restore_model(
-                    payload
-                )
-            )
+            self.model = ConfigurationManager.restore_model(payload)
 
             self.pipeline = None
             self.loader = None
 
-            Terminal.success(
-                "Configuration loaded."
-            )
+            Terminal.success("Configuration loaded.")
 
         except Exception as exc:
-
             Terminal.error(str(exc))
 
     def profile_manager(self) -> None:
 
         while True:
-
             Terminal.header("Profile manager")
 
             Terminal.menu(
@@ -3139,12 +2878,10 @@ class InteractiveApplication:
             )
 
             if choice == 1:
-
                 self.profiles.display()
                 pause()
 
             elif choice == 2:
-
                 name = ask("Profile name")
 
                 path = self.profiles.save(
@@ -3153,47 +2890,33 @@ class InteractiveApplication:
                     self.model,
                 )
 
-                Terminal.success(
-                    f"Saved {path}"
-                )
+                Terminal.success(f"Saved {path}")
 
                 pause()
 
             elif choice == 3:
-
                 name = ask("Profile name")
 
                 try:
-
-                    self.generation, self.model = (
-                        self.profiles.load(name)
-                    )
+                    self.generation, self.model = self.profiles.load(name)
 
                     self.pipeline = None
                     self.loader = None
 
-                    Terminal.success(
-                        "Profile loaded."
-                    )
+                    Terminal.success("Profile loaded.")
 
                 except Exception as exc:
-
                     Terminal.error(str(exc))
 
                 pause()
 
             elif choice == 4:
-
                 name = ask("Profile name")
 
                 if self.profiles.delete(name):
-                    Terminal.success(
-                        "Profile deleted."
-                    )
+                    Terminal.success("Profile deleted.")
                 else:
-                    Terminal.warning(
-                        "Profile not found."
-                    )
+                    Terminal.warning("Profile not found.")
 
                 pause()
 
@@ -3202,9 +2925,7 @@ class InteractiveApplication:
 
     def image_library(self) -> None:
 
-        library = ImageLibrary(
-            self.generation.output
-        )
+        library = ImageLibrary(self.generation.output)
 
         library.preview_selected()
 
@@ -3219,7 +2940,6 @@ class InteractiveApplication:
     def run(self) -> None:
 
         while True:
-
             self.display_main_menu()
 
             choice = ask_integer(
@@ -3230,7 +2950,6 @@ class InteractiveApplication:
             )
 
             try:
-
                 if choice == 1:
                     self.select_model()
 
@@ -3278,15 +2997,10 @@ class InteractiveApplication:
 
             except KeyboardInterrupt:
                 print()
-                Terminal.warning(
-                    "Operation interrupted."
-                )
+                Terminal.warning("Operation interrupted.")
 
             except Exception as exc:
-
-                LOGGER.exception(
-                    "Interactive operation failed."
-                )
+                LOGGER.exception("Interactive operation failed.")
 
                 Terminal.error(str(exc))
 
@@ -3296,6 +3010,7 @@ class InteractiveApplication:
 # ============================================================
 # Command-line parser
 # ============================================================
+
 
 def create_parser() -> argparse.ArgumentParser:
 
@@ -3507,6 +3222,7 @@ def create_parser() -> argparse.ArgumentParser:
 # CLI configuration
 # ============================================================
 
+
 def settings_from_arguments(
     args: argparse.Namespace,
 ) -> tuple[GenerationSettings, ModelSettings]:
@@ -3540,17 +3256,14 @@ def settings_from_arguments(
     )
 
     if args.model_dir:
-
         model.source = args.model_dir
         model.source_type = "local"
 
     elif args.model_name:
-
         model.source = args.model_name
         model.source_type = "huggingface"
 
     elif args.checkpoint:
-
         model.source = args.checkpoint
         model.source_type = "checkpoint"
 
@@ -3561,6 +3274,7 @@ def settings_from_arguments(
 # CLI configuration import
 # ============================================================
 
+
 def load_cli_configuration(
     path: str,
 ) -> tuple[GenerationSettings, ModelSettings]:
@@ -3569,17 +3283,9 @@ def load_cli_configuration(
 
     payload = manager.import_file(path)
 
-    generation = (
-        ConfigurationManager.restore_generation(
-            payload
-        )
-    )
+    generation = ConfigurationManager.restore_generation(payload)
 
-    model = (
-        ConfigurationManager.restore_model(
-            payload
-        )
-    )
+    model = ConfigurationManager.restore_model(payload)
 
     return generation, model
 
@@ -3587,6 +3293,7 @@ def load_cli_configuration(
 # ============================================================
 # CLI configuration export
 # ============================================================
+
 
 def save_cli_configuration(
     path: str,
@@ -3602,14 +3309,13 @@ def save_cli_configuration(
         model,
     )
 
-    Terminal.success(
-        f"Configuration saved: {destination}"
-    )
+    Terminal.success(f"Configuration saved: {destination}")
 
 
 # ============================================================
 # CLI model resolution
 # ============================================================
+
 
 def resolve_cli_model(
     args: argparse.Namespace,
@@ -3620,75 +3326,53 @@ def resolve_cli_model(
         return model
 
     if args.auto_detect:
-
         models = ModelDiscovery.discover()
 
         if not models:
-            raise RuntimeError(
-                "No local Diffusers models were detected."
-            )
+            raise RuntimeError("No local Diffusers models were detected.")
 
         model.source = str(models[0])
         model.source_type = "local"
 
-        Terminal.info(
-            f"Selected model: {model.source}"
-        )
+        Terminal.info(f"Selected model: {model.source}")
 
         return model
 
-    raise RuntimeError(
-        "Specify --model-dir, --model-name or --auto-detect."
-    )
+    raise RuntimeError("Specify --model-dir, --model-name or --auto-detect.")
 
 
 # ============================================================
 # CLI model inspection
 # ============================================================
 
+
 def cli_inspect(
     model: ModelSettings,
 ) -> None:
 
     if not model.source:
-        raise RuntimeError(
-            "No model was specified."
-        )
+        raise RuntimeError("No model was specified.")
 
-    result = ModelDetector.display(
-        model.source
-    )
+    result = ModelDetector.display(model.source)
 
     if result.is_diffusers:
+        ModelInspector.inspect_diffusers(result.path)
 
-        ModelInspector.inspect_diffusers(
-            result.path
-        )
-
-        ModelInspector.inspect_components(
-            result.path
-        )
+        ModelInspector.inspect_components(result.path)
 
     elif result.is_checkpoint:
+        Terminal.warning("Standalone checkpoint detected.")
 
-        Terminal.warning(
-            "Standalone checkpoint detected."
-        )
-
-        Terminal.info(
-            "Architecture-specific inspection is required."
-        )
+        Terminal.info("Architecture-specific inspection is required.")
 
     else:
-
-        Terminal.warning(
-            "Unknown model format."
-        )
+        Terminal.warning("Unknown model format.")
 
 
 # ============================================================
 # CLI generation
 # ============================================================
+
 
 def cli_generate(
     model: ModelSettings,
@@ -3705,7 +3389,6 @@ def cli_generate(
     pipeline = loader.load()
 
     try:
-
         engine = GenerationEngine(
             pipeline,
             model,
@@ -3715,13 +3398,13 @@ def cli_generate(
         return engine.generate_batch()
 
     finally:
-
         loader.unload()
 
 
 # ============================================================
 # CLI entry point
 # ============================================================
+
 
 def cli_main(
     args: argparse.Namespace,
@@ -3744,15 +3427,10 @@ def cli_main(
         ModelDiscovery.display()
         return 0
 
-    generation, model = settings_from_arguments(
-        args
-    )
+    generation, model = settings_from_arguments(args)
 
     if args.config:
-
-        generation, model = load_cli_configuration(
-            args.config
-        )
+        generation, model = load_cli_configuration(args.config)
 
         if args.prompt:
             generation.prompt = args.prompt
@@ -3761,15 +3439,10 @@ def cli_main(
             generation.class_id = args.class_id
 
     if args.checkpoint:
-
-        result = ModelDetector.display(
-            args.checkpoint
-        )
+        result = ModelDetector.display(args.checkpoint)
 
         if result.is_checkpoint:
-            Terminal.warning(
-                "This checkpoint needs a compatible architecture loader."
-            )
+            Terminal.warning("This checkpoint needs a compatible architecture loader.")
 
         return 0
 
@@ -3779,17 +3452,13 @@ def cli_main(
     )
 
     if args.inspect:
-
         cli_inspect(model)
         return 0
 
     if not generation.prompt.strip():
-        raise RuntimeError(
-            "A prompt is required. Use --prompt."
-        )
+        raise RuntimeError("A prompt is required. Use --prompt.")
 
     if args.save_config:
-
         save_cli_configuration(
             args.save_config,
             generation,
@@ -3808,22 +3477,17 @@ def cli_main(
 # Application startup
 # ============================================================
 
+
 def startup_checks() -> None:
 
     ensure_directory(CONFIG_DIRECTORY)
     ensure_directory(CACHE_DIRECTORY)
 
-    LOGGER.info(
-        f"{APP_NAME} {APP_VERSION} starting."
-    )
+    LOGGER.info(f"{APP_NAME} {APP_VERSION} starting.")
 
-    LOGGER.info(
-        f"Python {sys.version.split()[0]}"
-    )
+    LOGGER.info(f"Python {sys.version.split()[0]}")
 
-    LOGGER.info(
-        f"PyTorch {torch.__version__}"
-    )
+    LOGGER.info(f"PyTorch {torch.__version__}")
 
 
 def shutdown() -> None:
@@ -3831,15 +3495,12 @@ def shutdown() -> None:
     gc.collect()
 
     if torch.cuda.is_available():
-
         try:
             torch.cuda.empty_cache()
         except Exception:
             pass
 
-    LOGGER.info(
-        "Application shutdown."
-    )
+    LOGGER.info("Application shutdown.")
 
 
 def main() -> int:
@@ -3851,13 +3512,9 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
-
-        interactive_requested = (
-            len(sys.argv) == 1
-        )
+        interactive_requested = len(sys.argv) == 1
 
         if interactive_requested:
-
             app = InteractiveApplication()
 
             app.run()
@@ -3867,27 +3524,20 @@ def main() -> int:
         return cli_main(args)
 
     except KeyboardInterrupt:
-
         print()
 
-        Terminal.warning(
-            "Interrupted by user."
-        )
+        Terminal.warning("Interrupted by user.")
 
         return 130
 
     except Exception as exc:
-
         Terminal.error(str(exc))
 
-        LOGGER.exception(
-            "Fatal application error."
-        )
+        LOGGER.exception("Fatal application error.")
 
         return 1
 
     finally:
-
         shutdown()
 
 
@@ -3896,5 +3546,4 @@ def main() -> int:
 # ============================================================
 
 if __name__ == "__main__":
-
     sys.exit(main())

@@ -73,9 +73,7 @@ def get_media_info(path):
         "height": height,
         "fps": fps if fps > 0 else None,
         "frame_count": frames if frames > 0 else None,
-        "duration_seconds": (
-            frames / fps if frames > 0 and fps > 0 else None
-        ),
+        "duration_seconds": (frames / fps if frames > 0 and fps > 0 else None),
     }
 
 
@@ -106,9 +104,7 @@ def validate_input(path):
     extension = path.suffix.lower()
 
     if extension not in SUPPORTED_FORMATS:
-        raise EMGError(
-            f"Unsupported input extension: {extension}"
-        )
+        raise EMGError(f"Unsupported input extension: {extension}")
 
     if path.stat().st_size == 0:
         raise EMGError("Input file is empty.")
@@ -126,9 +122,7 @@ def create_container(source, destination, mute=False, force=False):
         raise EMGError("Input and output paths must be different.")
 
     if destination.exists() and not force:
-        raise EMGError(
-            f"Output already exists: {destination}. Use --force to replace it."
-        )
+        raise EMGError(f"Output already exists: {destination}. Use --force to replace it.")
 
     if destination.suffix.lower() != ".emg":
         raise EMGError("Output filename must end in .emg.")
@@ -171,9 +165,7 @@ def create_container(source, destination, mute=False, force=False):
         "media": media_info,
     }
 
-    temporary = destination.with_name(
-        destination.name + ".tmp"
-    )
+    temporary = destination.with_name(destination.name + ".tmp")
 
     try:
         log("Creating EMG container...")

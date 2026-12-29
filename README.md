@@ -29,27 +29,16 @@ Powered by Python, OpenCV, Flask and Ollama, and, more!.
 
 ---
 
-<div align="center">
-
-<img src="https://media.giphy.com/media/L1R1tvI9svkIWwpVYr/giphy.gif" width="500" alt="Animated technology visual"/>
-
-</div>
-
 ## ❓ About
 
-**PyIMAnalisys** is a lightweight Python-based image analysis toolkit that combines a Flask web interface that is slop-coded by AI cuz i was lazybones, OpenCV image processing and locally hosted Vision Language Models through an Ollama Server.
+**PyIMAnalisys** is a local-first image analysis toolkit built with Python.
+It combines a Flask browser interface, OpenCV processing, ONNX detection
+models, MediaPipe hand tracking, YOLO object detection, and Ollama vision
+language models.
 
-It provides a convenient environment (The Web SLOP i was talking) for uploading images, managing files, previewing visual content and generating local model image questions using customizable prompts, Tracking object, and humans using CLI (Not live tho), and in 0.2.0, where i provided, a not so good live Interface, totally slop coded again.
-
-Instead of relying on external cloud AI services, PyIMAnalisys can use a locally running Ollama instance with a compatible vision-language model, same for hand-tracking, face-tracking, object tracking and more,it uses YOLO, and MediaPipe (from Google).
-
-The goal is simple:
-
-> Make local model image analysis accessible through a light-medium, self-hosted Python toolkit that runs on your CLI.
-
-When i was  coding this app (i did only some of the python coding, while AI did the whole Job):
-> it was a simple vision.py that kept failing over and Over , while ONE single image succeeded, and it was only object tracking
-> But thanks to ME BEING AN NERD  i did all that bugfixing and developed more tools, using GPT
+The project can upload and manage images, generate descriptions from custom
+prompts, scan QR codes and ASL content, process videos, and run live webcam
+analysis. All core analysis can run on the local machine without a cloud API.
 
 ## 🚀 Features
 
@@ -109,37 +98,57 @@ flowchart TD
 
 ## 📦 Dependencies
 
-PyIMAnalisys is designed around a deliberately small dependency stack.
+The supported Python dependencies are pinned in `requirements.txt`. Optional
+image-generation dependencies are pinned in `optional.txt`.
 
 ### Required components
 
-- Python 3.x
-- Flask
+- Python 3.10+
+- Flask 3
 - OpenCV
-- Ollama
-- A compatible Vision Language Model
+- NumPy
+- Pillow
+- aiohttp
+- Waitress
+- Ollama for local vision-language descriptions
+- A compatible Ollama vision model
+- Git LFS for bundled ONNX/PyTorch model assets
 
 ### Dependency philosophy
 
-No "Never asked for" complicated frontend stack is used or required.
-
-No React, Vue (Fue), Angular or Node.js runtime is needed for the core application.
-
-The backend is Python-based, and the interface runs directly in CLI or web.
+The project does not require a frontend framework or Node.js. The core
+interface is plain HTML and JavaScript served by Flask or aiohttp.
 
 ## ⚙️ Installation
 
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/Francesco12o/PyIMAnalisys.git
+git clone --recurse-submodules https://github.com/Francesco12o/PyIMAnalisys.git
 cd PyIMAnalisys
+git lfs install
+git lfs pull
 ```
 
 ### 2. Install Python dependencies
 
 ```bash
-python3 -m pip install Flask opencv-python
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+Optional PyTorch image-generation dependencies:
+
+```bash
+python -m pip install -r optional.txt
+```
+
+Verify that model files were downloaded correctly:
+
+```bash
+python scripts/check_models.py
 ```
 
 ### 3. Install and configure Ollama
@@ -171,6 +180,18 @@ Open the application in your browser:
 ```text
 http://localhost:5000
 ```
+
+The upload server binds to `127.0.0.1` by default and generates a random API
+token at startup. The web dashboard uses this token automatically. To keep the
+same token across restarts or expose the server only on a trusted network:
+
+```bash
+PYIMAN_API_TOKEN="replace-with-a-long-random-secret" \
+PYIMAN_HOST="127.0.0.1" \
+python3 upload.py --port 5000
+```
+
+API clients must send `X-API-Key` or `Authorization: Bearer <token>`.
 
 ---
 
@@ -238,19 +259,26 @@ Preview an image, configure your model and prompt, and generate an AI descriptio
 
 ```text
 PyIMAnalisys/
-│
-├── upload.py
-│
-├── templates/
-│   └── index.html
-│
-├── uploads/
-│   └── ...
-│
-├── descriptions/
-│   └── ...
-│
-└── README.md
+├── upload.py                 Flask image upload, file manager and Ollama API
+├── liveimgserver.py          Live webcam server using YuNet, MediaPipe and YOLO
+├── vision.py                 EMG container vision and video processing CLI
+├── imganalisys.py            General image analysis and OCR CLI
+├── imgdescript.py            Ollama image description CLI
+├── imgonnx.py                ONNX image model utilities
+├── pthimgen.py               PyTorch image generation CLI
+├── asl2txt.py                ASL/sign-language transcription CLI
+├── qr2txt.py                 QR-code text extraction CLI
+├── video.py                  Video processing utilities
+├── vsfind.py / vsiencode.py  Portable vision container tools
+├── templates/index.html      Flask browser dashboard
+├── models/                   Git LFS-tracked ONNX and PyTorch models
+├── scripts/check_models.py   Git LFS model asset verification
+├── tests/                    Automated Python tests
+├── uploads/                  Uploaded image storage
+├── descriptions/             Generated text reports
+├── requirements.txt          Pinned core dependencies
+├── optional.txt              Pinned optional image-generation dependencies
+└── .github/workflows/ci.yml  Automated CI
 ```
 
 | Path | Purpose |
@@ -316,3 +344,9 @@ PyIMAnalisys focuses on a simple combination (if not updated to 0.2.1):
 <sub>Built with Python, Flask, OpenCV and Ollama.</sub>
 
 </div>
+
+## Contributors
+
+- [Francesco12o](https://github.com/Francesco12o)
+- GitHub Copilot
+- ChatGPT

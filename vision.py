@@ -59,11 +59,26 @@ IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 VIDEO_EXTENSIONS = {".mp4", ".m4v", ".mpeg", ".mpg", ".mpeg4"}
 
 HAND_CONNECTIONS = [
-    (0, 1), (1, 2), (2, 3), (3, 4),
-    (0, 5), (5, 6), (6, 7), (7, 8),
-    (5, 9), (9, 10), (10, 11), (11, 12),
-    (9, 13), (13, 14), (14, 15), (15, 16),
-    (13, 17), (17, 18), (18, 19), (19, 20),
+    (0, 1),
+    (1, 2),
+    (2, 3),
+    (3, 4),
+    (0, 5),
+    (5, 6),
+    (6, 7),
+    (7, 8),
+    (5, 9),
+    (9, 10),
+    (10, 11),
+    (11, 12),
+    (9, 13),
+    (13, 14),
+    (14, 15),
+    (15, 16),
+    (13, 17),
+    (17, 18),
+    (18, 19),
+    (19, 20),
     (0, 17),
 ]
 
@@ -193,10 +208,12 @@ class ObjectTracker:
                 self.tracks[best_id]["missing"] = 0
                 unmatched.discard(best_id)
 
-            output.append({
-                **detection,
-                "id": best_id,
-            })
+            output.append(
+                {
+                    **detection,
+                    "id": best_id,
+                }
+            )
 
         for track_id in list(self.tracks.keys()):
             if track_id in unmatched:
@@ -223,10 +240,12 @@ def make_palm_anchors():
         for y in range(grid):
             for x in range(grid):
                 for _ in range(count):
-                    anchors.append([
-                        (x + 0.5) / grid,
-                        (y + 0.5) / grid,
-                    ])
+                    anchors.append(
+                        [
+                            (x + 0.5) / grid,
+                            (y + 0.5) / grid,
+                        ]
+                    )
 
     return np.asarray(anchors, dtype=np.float32)
 
@@ -275,9 +294,7 @@ class PalmDetector:
         blob = np.expand_dims(blob, axis=0)
 
         self.net.setInput(blob)
-        outputs = self.net.forward(
-            self.net.getUnconnectedOutLayersNames()
-        )
+        outputs = self.net.forward(self.net.getUnconnectedOutLayersNames())
 
         if len(outputs) < 2:
             raise VisionError("Unexpected palm model output.")
@@ -301,24 +318,18 @@ class PalmDetector:
         for index in selected:
             delta = boxes[index]
 
-            center = (
-                delta[:2] / self.input_size + anchors[index]
-            ) * max(width, height)
+            center = (delta[:2] / self.input_size + anchors[index]) * max(width, height)
 
-            size = (
-                delta[2:4] / self.input_size
-            ) * max(width, height)
+            size = (delta[2:4] / self.input_size) * max(width, height)
 
             x1 = center[0] - size[0] / 2
             y1 = center[1] - size[1] / 2
             x2 = center[0] + size[0] / 2
             y2 = center[1] + size[1] / 2
 
-            landmarks = (
-                delta[4:18].reshape(7, 2)
-                / self.input_size
-                + anchors[index]
-            ) * max(width, height)
+            landmarks = (delta[4:18].reshape(7, 2) / self.input_size + anchors[index]) * max(
+                width, height
+            )
 
             landmarks[:, 0] -= pad_left / ratio
             landmarks[:, 1] -= pad_top / ratio
@@ -328,14 +339,18 @@ class PalmDetector:
             y1 -= pad_top / ratio
             y2 -= pad_top / ratio
 
-            detections.append({
-                "box": [
-                    float(x1), float(y1),
-                    float(x2), float(y2),
-                ],
-                "landmarks": landmarks,
-                "confidence": float(scores[index]),
-            })
+            detections.append(
+                {
+                    "box": [
+                        float(x1),
+                        float(y1),
+                        float(x2),
+                        float(y2),
+                    ],
+                    "landmarks": landmarks,
+                    "confidence": float(scores[index]),
+                }
+            )
 
         return self._nms(detections)
 
@@ -352,11 +367,13 @@ class PalmDetector:
             selected.append(current)
 
             detections = [
-                item for item in detections
+                item
+                for item in detections
                 if box_iou(
                     current["box"],
                     item["box"],
-                ) < self.nms_threshold
+                )
+                < self.nms_threshold
             ]
 
         return selected
@@ -378,10 +395,12 @@ class HandPose:
         points = np.asarray(palm["box"], dtype=np.float32)
         x1, y1, x2, y2 = points
 
-        center = np.array([
-            (x1 + x2) / 2,
-            (y1 + y2) / 2,
-        ])
+        center = np.array(
+            [
+                (x1 + x2) / 2,
+                (y1 + y2) / 2,
+            ]
+        )
 
         size = max(x2 - x1, y2 - y1) * 4.0
 
@@ -481,14 +500,10 @@ class HandPose:
 
         self.net.setInput(blob)
 
-        outputs = self.net.forward(
-            self.net.getUnconnectedOutLayersNames()
-        )
+        outputs = self.net.forward(self.net.getUnconnectedOutLayersNames())
 
         if len(outputs) < 4:
-            raise VisionError(
-                "Unexpected hand landmark model output."
-            )
+            raise VisionError("Unexpected hand landmark model output.")
 
         landmarks = outputs[0][0].reshape(21, 3).copy()
         confidence = float(outputs[1][0][0])
@@ -500,42 +515,36 @@ class HandPose:
         side = transform["side"]
         scale = side / self.input_size
 
-        landmarks[:, 0] = (
-            landmarks[:, 0] - self.input_size / 2
-        ) * scale
+        landmarks[:, 0] = (landmarks[:, 0] - self.input_size / 2) * scale
 
-        landmarks[:, 1] = (
-            landmarks[:, 1] - self.input_size / 2
-        ) * scale
+        landmarks[:, 1] = (landmarks[:, 1] - self.input_size / 2) * scale
 
-        inverse = cv2.invertAffineTransform(
-            transform["matrix"]
-        )
+        inverse = cv2.invertAffineTransform(transform["matrix"])
 
         points = []
 
         for point in landmarks:
-            rotated_point = np.array([
-                point[0] + side / 2,
-                point[1] + side / 2,
-                1.0,
-            ])
+            rotated_point = np.array(
+                [
+                    point[0] + side / 2,
+                    point[1] + side / 2,
+                    1.0,
+                ]
+            )
 
             original = inverse @ rotated_point
 
-            original[0] += (
-                transform["left"] - transform["pad_left"]
-            )
+            original[0] += transform["left"] - transform["pad_left"]
 
-            original[1] += (
-                transform["top"] - transform["pad_top"]
-            )
+            original[1] += transform["top"] - transform["pad_top"]
 
-            points.append([
-                float(original[0]),
-                float(original[1]),
-                float(point[2]),
-            ])
+            points.append(
+                [
+                    float(original[0]),
+                    float(original[1]),
+                    float(point[2]),
+                ]
+            )
 
         points = np.asarray(points, dtype=np.float32)
 
@@ -548,9 +557,7 @@ class HandPose:
             "box": [x1, y1, x2, y2],
             "landmarks": points,
             "confidence": confidence,
-            "handedness": (
-                "Right" if handedness >= 0.5 else "Left"
-            ),
+            "handedness": ("Right" if handedness >= 0.5 else "Left"),
         }
 
 
@@ -597,17 +604,19 @@ class FaceDetector:
 
             landmarks = face[4:14].reshape(5, 2)
 
-            results.append({
-                "box": [
-                    float(x),
-                    float(y),
-                    float(x + w),
-                    float(y + h),
-                ],
-                "landmarks": landmarks,
-                "confidence": float(face[14]),
-                "label": "face",
-            })
+            results.append(
+                {
+                    "box": [
+                        float(x),
+                        float(y),
+                        float(x + w),
+                        float(y + h),
+                    ],
+                    "landmarks": landmarks,
+                    "confidence": float(face[14]),
+                    "label": "face",
+                }
+            )
 
         return results
 
@@ -646,9 +655,7 @@ class YOLODetector:
 
         self.net.setInput(blob)
 
-        output = self.net.forward(
-            self.net.getUnconnectedOutLayersNames()
-        )
+        output = self.net.forward(self.net.getUnconnectedOutLayersNames())
 
         if isinstance(output, (tuple, list)):
             output = output[0]
@@ -659,9 +666,7 @@ class YOLODetector:
             output = output[0]
 
         if output.ndim != 2:
-            raise VisionError(
-                f"Unsupported YOLO output shape: {output.shape}"
-            )
+            raise VisionError(f"Unsupported YOLO output shape: {output.shape}")
 
         if output.shape[0] < output.shape[1] and output.shape[0] <= 256:
             output = output.T
@@ -709,12 +714,14 @@ class YOLODetector:
                 float(y2 * scale_y),
             ]
 
-            detections.append({
-                "box": box,
-                "confidence": score,
-                "class_id": int(class_id),
-                "label": f"class-{int(class_id)}",
-            })
+            detections.append(
+                {
+                    "box": box,
+                    "confidence": score,
+                    "class_id": int(class_id),
+                    "label": f"class-{int(class_id)}",
+                }
+            )
 
         return self._nms(detections)
 
@@ -731,13 +738,15 @@ class YOLODetector:
             selected.append(current)
 
             detections = [
-                item for item in detections
+                item
+                for item in detections
                 if (
                     item["class_id"] != current["class_id"]
                     or box_iou(
                         current["box"],
                         item["box"],
-                    ) < self.nms_threshold
+                    )
+                    < self.nms_threshold
                 )
             ]
 
@@ -858,9 +867,7 @@ class VisionEngine:
     def draw_box(self, frame, box, label, color):
         height, width = frame.shape[:2]
 
-        x1, y1, x2, y2 = [
-            int(round(value)) for value in box
-        ]
+        x1, y1, x2, y2 = [int(round(value)) for value in box]
 
         x1 = clamp(x1, 0, width - 1)
         x2 = clamp(x2, 0, width - 1)
@@ -895,13 +902,9 @@ class VisionEngine:
             color = COLORS[hand["id"] % len(COLORS)]
 
             for start, end in HAND_CONNECTIONS:
-                p1 = tuple(
-                    np.round(points[start, :2]).astype(int)
-                )
+                p1 = tuple(np.round(points[start, :2]).astype(int))
 
-                p2 = tuple(
-                    np.round(points[end, :2]).astype(int)
-                )
+                p2 = tuple(np.round(points[end, :2]).astype(int))
 
                 cv2.line(
                     frame,
@@ -933,11 +936,7 @@ class VisionEngine:
                     cv2.LINE_AA,
                 )
 
-            label = (
-                f"HAND ID {hand['id']} "
-                f"{hand['handedness']} "
-                f"{hand['confidence']:.2f}"
-            )
+            label = f"HAND ID {hand['id']} {hand['handedness']} {hand['confidence']:.2f}"
 
             self.draw_box(
                 frame,
@@ -953,10 +952,7 @@ class VisionEngine:
             self.draw_box(
                 frame,
                 face["box"],
-                (
-                    f"FACE ID {face['id']} "
-                    f"{face['confidence']:.2f}"
-                ),
+                (f"FACE ID {face['id']} {face['confidence']:.2f}"),
                 color,
             )
 
@@ -975,11 +971,7 @@ class VisionEngine:
         for item in objects:
             color = (80, 230, 120)
 
-            label = (
-                f"OBJECT ID {item['id']} "
-                f"{item['label']} "
-                f"{item['confidence']:.2f}"
-            )
+            label = f"OBJECT ID {item['id']} {item['label']} {item['confidence']:.2f}"
 
             self.draw_box(
                 frame,
@@ -989,9 +981,7 @@ class VisionEngine:
             )
 
     def draw_overlay(self, frame, hands, faces, objects):
-        now = datetime.now().strftime(
-            "%Y-%m-%d %H:%M:%S"
-        )
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         elapsed = time.time() - self.started
 
@@ -1051,19 +1041,13 @@ class VisionEngine:
 
 def load_emg(path):
     if not zipfile.is_zipfile(path):
-        raise VisionError(
-            "Input is not a valid EMG ZIP container."
-        )
+        raise VisionError("Input is not a valid EMG ZIP container.")
 
     with zipfile.ZipFile(path, "r") as archive:
         try:
-            manifest = json.loads(
-                archive.read("manifest.json")
-            )
+            manifest = json.loads(archive.read("manifest.json"))
         except (KeyError, json.JSONDecodeError) as error:
-            raise VisionError(
-                f"Invalid EMG manifest: {error}"
-            )
+            raise VisionError(f"Invalid EMG manifest: {error}")
 
         if manifest.get("format") != "EMG":
             raise VisionError("Unknown container format.")
@@ -1088,9 +1072,7 @@ def load_emg(path):
 
         try:
             with temporary:
-                temporary.write(
-                    archive.read(media_member)
-                )
+                temporary.write(archive.read(media_member))
         except Exception:
             temporary_path.unlink(missing_ok=True)
             raise
@@ -1116,9 +1098,7 @@ def verify_sha256(path, expected):
     actual = digest.hexdigest()
 
     if actual != expected:
-        raise VisionError(
-            "EMG media SHA-256 verification failed."
-        )
+        raise VisionError("EMG media SHA-256 verification failed.")
 
 
 def process_image(engine, source, destination):
@@ -1164,9 +1144,7 @@ def process_video(engine, source, destination, mute):
         exist_ok=True,
     )
 
-    temporary_video = destination.with_name(
-        destination.stem + ".vision_silent.mp4"
-    )
+    temporary_video = destination.with_name(destination.stem + ".vision_silent.mp4")
 
     codec = cv2.VideoWriter_fourcc(*"mp4v")
 
@@ -1197,15 +1175,10 @@ def process_video(engine, source, destination, mute):
             writer.write(result)
 
             if total > 0:
-                progress = int(
-                    engine.frame_number / total * 100
-                )
+                progress = int(engine.frame_number / total * 100)
 
                 if progress != last_progress and progress % 5 == 0:
-                    log(
-                        f"Processing: {progress}% "
-                        f"({engine.frame_number}/{total})"
-                    )
+                    log(f"Processing: {progress}% ({engine.frame_number}/{total})")
                     last_progress = progress
 
     finally:
@@ -1231,9 +1204,12 @@ def process_video(engine, source, destination, mute):
         command = [
             ffmpeg,
             "-y",
-            "-i", str(temporary_video),
-            "-c:v", "libx264",
-            "-pix_fmt", "yuv420p",
+            "-i",
+            str(temporary_video),
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
             "-an",
             str(destination),
         ]
@@ -1241,22 +1217,25 @@ def process_video(engine, source, destination, mute):
         command = [
             ffmpeg,
             "-y",
-            "-i", str(temporary_video),
-            "-i", str(source),
-            "-map", "0:v:0",
-            "-map", "1:a?",
-            "-c:v", "libx264",
-            "-pix_fmt", "yuv420p",
-            "-c:a", "aac",
+            "-i",
+            str(temporary_video),
+            "-i",
+            str(source),
+            "-map",
+            "0:v:0",
+            "-map",
+            "1:a?",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
             "-shortest",
             str(destination),
         ]
 
-    log(
-        "Creating final MP4 with audio..."
-        if not mute
-        else "Creating muted MP4..."
-    )
+    log("Creating final MP4 with audio..." if not mute else "Creating muted MP4...")
 
     result = subprocess.run(
         command,
@@ -1268,9 +1247,7 @@ def process_video(engine, source, destination, mute):
     temporary_video.unlink(missing_ok=True)
 
     if result.returncode != 0:
-        raise VisionError(
-            "FFmpeg failed:\n" + result.stderr[-3000:]
-        )
+        raise VisionError("FFmpeg failed:\n" + result.stderr[-3000:])
 
     log(f"Video output: {destination}", "SUCCESS")
 
@@ -1341,26 +1318,16 @@ def main():
         output_path = Path(args.target).resolve()
 
         if not input_path.is_file():
-            raise VisionError(
-                f"Input does not exist: {input_path}"
-            )
+            raise VisionError(f"Input does not exist: {input_path}")
 
         if input_path == output_path:
-            raise VisionError(
-                "Input and output paths must be different."
-            )
+            raise VisionError("Input and output paths must be different.")
 
         if output_path.exists():
-            raise VisionError(
-                f"Output already exists: {output_path}"
-            )
+            raise VisionError(f"Output already exists: {output_path}")
 
-        if output_path.suffix.lower() not in (
-            IMAGE_EXTENSIONS | {".mp4"}
-        ):
-            raise VisionError(
-                "Output must use JPG, JPEG, PNG, or MP4."
-            )
+        if output_path.suffix.lower() not in (IMAGE_EXTENSIONS | {".mp4"}):
+            raise VisionError("Output must use JPG, JPEG, PNG, or MP4.")
 
         log(f"PyPortable Vision Engine {VERSION}")
         log(f"OpenCV: {cv2.__version__}")
@@ -1389,9 +1356,7 @@ def main():
 
         if extension in IMAGE_EXTENSIONS:
             if output_path.suffix.lower() not in IMAGE_EXTENSIONS:
-                raise VisionError(
-                    "Image input requires an image output."
-                )
+                raise VisionError("Image input requires an image output.")
 
             process_image(
                 engine,
@@ -1401,9 +1366,7 @@ def main():
 
         elif extension in VIDEO_EXTENSIONS:
             if output_path.suffix.lower() != ".mp4":
-                raise VisionError(
-                    "Video input requires an MP4 output."
-                )
+                raise VisionError("Video input requires an MP4 output.")
 
             process_video(
                 engine,
@@ -1413,9 +1376,7 @@ def main():
             )
 
         else:
-            raise VisionError(
-                f"Unsupported media extension: {extension}"
-            )
+            raise VisionError(f"Unsupported media extension: {extension}")
 
         log("Vision processing completed.", "SUCCESS")
 

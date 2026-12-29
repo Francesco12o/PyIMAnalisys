@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """
 VSI Encoder
@@ -70,11 +69,7 @@ def sha256_file(path):
 
 
 def json_bytes(data):
-    return json.dumps(
-        data,
-        indent=4,
-        ensure_ascii=False
-    ).encode("utf-8")
+    return json.dumps(data, indent=4, ensure_ascii=False).encode("utf-8")
 
 
 def make_parser():
@@ -86,57 +81,38 @@ def make_parser():
             "  python3 vsiencode.py --insert video.mp4 -as video.vsi\n"
             "  python3 vsiencode.py -f --insert video.mp4 -as video.vsi"
         ),
-        formatter_class=argparse.RawDescriptionHelpFormatter
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
 
     parser.add_argument(
         "-f",
         "--force",
         action="store_true",
-        help="Replace an existing output container."
+        help="Replace an existing output container.",
     )
 
-    parser.add_argument(
-        "--insert",
-        metavar="FILE",
-        required=True,
-        help="Input image or MP4 video."
-    )
+    parser.add_argument("--insert", metavar="FILE", required=True, help="Input image or MP4 video.")
 
     parser.add_argument(
-        "-as",
-        "--output-as",
-        metavar="FILE",
-        required=True,
-        help="Output VSI filename."
+        "-as", "--output-as", metavar="FILE", required=True, help="Output VSI filename."
     )
 
-    parser.add_argument(
-        "--version",
-        action="version",
-        version=f"%(prog)s {VERSION}"
-    )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {VERSION}")
 
     return parser
 
 
 def validate_input(input_path):
     if not input_path.exists():
-        raise FileNotFoundError(
-            f"Input file does not exist: {input_path}"
-        )
+        raise FileNotFoundError(f"Input file does not exist: {input_path}")
 
     if not input_path.is_file():
-        raise ValueError(
-            f"Input path is not a regular file: {input_path}"
-        )
+        raise ValueError(f"Input path is not a regular file: {input_path}")
 
     extension = input_path.suffix.lower()
 
     if extension not in SUPPORTED_IMAGES | SUPPORTED_VIDEOS:
-        supported = ", ".join(
-            sorted(SUPPORTED_IMAGES | SUPPORTED_VIDEOS)
-        )
+        supported = ", ".join(sorted(SUPPORTED_IMAGES | SUPPORTED_VIDEOS))
 
         raise ValueError(
             f"Unsupported input format: {extension or '(no extension)'}\n"
@@ -148,39 +124,27 @@ def validate_input(input_path):
 
 def validate_output(output_path, force):
     if output_path.suffix.lower() != ".vsi":
-        raise ValueError(
-            "Output filename must use the .vsi extension."
-        )
+        raise ValueError("Output filename must use the .vsi extension.")
 
     if output_path.exists() and not force:
         raise FileExistsError(
-            f"Output already exists: {output_path}\n"
-            "Use -f or --force to replace it."
+            f"Output already exists: {output_path}\nUse -f or --force to replace it."
         )
 
     parent = output_path.parent
 
     if not parent.exists():
-        raise FileNotFoundError(
-            f"Output directory does not exist: {parent}"
-        )
+        raise FileNotFoundError(f"Output directory does not exist: {parent}")
 
     if not parent.is_dir():
-        raise ValueError(
-            f"Output parent is not a directory: {parent}"
-        )
+        raise ValueError(f"Output parent is not a directory: {parent}")
 
 
 def encode_image(input_path):
-    image = cv2.imread(
-        str(input_path),
-        cv2.IMREAD_UNCHANGED
-    )
+    image = cv2.imread(str(input_path), cv2.IMREAD_UNCHANGED)
 
     if image is None:
-        raise ValueError(
-            f"OpenCV could not decode image: {input_path}"
-        )
+        raise ValueError(f"OpenCV could not decode image: {input_path}")
 
     success, encoded = cv2.imencode(
         ".png" if input_path.suffix.lower() == ".png" else ".jpg",
@@ -189,25 +153,17 @@ def encode_image(input_path):
             [cv2.IMWRITE_PNG_COMPRESSION, 3]
             if input_path.suffix.lower() == ".png"
             else [cv2.IMWRITE_JPEG_QUALITY, 95]
-        )
+        ),
     )
 
     if not success:
-        raise RuntimeError(
-            "Could not encode input image."
-        )
+        raise RuntimeError("Could not encode input image.")
 
     height, width = image.shape[:2]
 
-    channels = (
-        1 if len(image.shape) == 2
-        else image.shape[2]
-    )
+    channels = 1 if len(image.shape) == 2 else image.shape[2]
 
-    extension = (
-        ".png" if input_path.suffix.lower() == ".png"
-        else ".jpg"
-    )
+    extension = ".png" if input_path.suffix.lower() == ".png" else ".jpg"
 
     return {
         "data": encoded.tobytes(),
@@ -217,7 +173,7 @@ def encode_image(input_path):
         "width": width,
         "height": height,
         "channels": channels,
-        "format": extension.lstrip(".").upper()
+        "format": extension.lstrip(".").upper(),
     }
 
 
@@ -225,22 +181,14 @@ def encode_video(input_path):
     capture = cv2.VideoCapture(str(input_path))
 
     if not capture.isOpened():
-        raise ValueError(
-            f"Could not open video: {input_path}"
-        )
+        raise ValueError(f"Could not open video: {input_path}")
 
     fps = capture.get(cv2.CAP_PROP_FPS)
-    total_frames = int(
-        capture.get(cv2.CAP_PROP_FRAME_COUNT)
-    )
+    total_frames = int(capture.get(cv2.CAP_PROP_FRAME_COUNT))
 
-    width = int(
-        capture.get(cv2.CAP_PROP_FRAME_WIDTH)
-    )
+    width = int(capture.get(cv2.CAP_PROP_FRAME_WIDTH))
 
-    height = int(
-        capture.get(cv2.CAP_PROP_FRAME_HEIGHT)
-    )
+    height = int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT))
 
     if fps <= 0:
         fps = 0.0
@@ -257,46 +205,28 @@ def encode_video(input_path):
 
             frame_index += 1
 
-            encoded_success, encoded = cv2.imencode(
-                ".jpg",
-                frame,
-                [cv2.IMWRITE_JPEG_QUALITY, 95]
-            )
+            encoded_success, encoded = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 95])
 
             if not encoded_success:
-                raise RuntimeError(
-                    f"Failed to encode video frame {frame_index}."
-                )
+                raise RuntimeError(f"Failed to encode video frame {frame_index}.")
 
-            timestamp = (
-                (frame_index - 1) / fps
-                if fps > 0
-                else 0.0
+            timestamp = (frame_index - 1) / fps if fps > 0 else 0.0
+
+            frames.append(
+                {
+                    "data": encoded.tobytes(),
+                    "filename": (f"{FRAME_PREFIX}{frame_index:0{FRAME_DIGITS}d}.jpg"),
+                    "index": frame_index,
+                    "timestamp": round(timestamp, 6),
+                    "width": frame.shape[1],
+                    "height": frame.shape[0],
+                    "channels": (1 if len(frame.shape) == 2 else frame.shape[2]),
+                    "format": "JPEG",
+                }
             )
 
-            frames.append({
-                "data": encoded.tobytes(),
-                "filename": (
-                    f"{FRAME_PREFIX}"
-                    f"{frame_index:0{FRAME_DIGITS}d}.jpg"
-                ),
-                "index": frame_index,
-                "timestamp": round(timestamp, 6),
-                "width": frame.shape[1],
-                "height": frame.shape[0],
-                "channels": (
-                    1 if len(frame.shape) == 2
-                    else frame.shape[2]
-                ),
-                "format": "JPEG"
-            })
-
             if frame_index % 100 == 0:
-                print(
-                    f"\rExtracted {frame_index} frames...",
-                    end="",
-                    flush=True
-                )
+                print(f"\rExtracted {frame_index} frames...", end="", flush=True)
 
     finally:
         capture.release()
@@ -305,9 +235,7 @@ def encode_video(input_path):
         print()
 
     if not frames:
-        raise ValueError(
-            "The video contains no readable frames."
-        )
+        raise ValueError("The video contains no readable frames.")
 
     return {
         "frames": frames,
@@ -315,11 +243,7 @@ def encode_video(input_path):
         "total_frames_reported": total_frames,
         "width": width,
         "height": height,
-        "duration": (
-            frame_index / fps
-            if fps > 0
-            else 0.0
-        )
+        "duration": (frame_index / fps if fps > 0 else 0.0),
     }
 
 
@@ -337,7 +261,7 @@ def build_image_metadata(input_path, frame):
         "fps": None,
         "duration": 0.0,
         "audio": False,
-        "created_at": utc_now()
+        "created_at": utc_now(),
     }
 
 
@@ -355,7 +279,7 @@ def build_video_metadata(input_path, video):
         "frame_count": len(video["frames"]),
         "reported_frame_count": video["total_frames_reported"],
         "audio": False,
-        "created_at": utc_now()
+        "created_at": utc_now(),
     }
 
 
@@ -363,18 +287,20 @@ def build_itemspec(frames, media_info):
     items = []
 
     for frame in frames:
-        items.append({
-            "id": frame["index"],
-            "path": f"media/{frame['filename']}",
-            "type": "image",
-            "format": frame["format"],
-            "width": frame["width"],
-            "height": frame["height"],
-            "channels": frame["channels"],
-            "timestamp": frame["timestamp"],
-            "sha256": sha256_bytes(frame["data"]),
-            "size": len(frame["data"])
-        })
+        items.append(
+            {
+                "id": frame["index"],
+                "path": f"media/{frame['filename']}",
+                "type": "image",
+                "format": frame["format"],
+                "width": frame["width"],
+                "height": frame["height"],
+                "channels": frame["channels"],
+                "timestamp": frame["timestamp"],
+                "sha256": sha256_bytes(frame["data"]),
+                "size": len(frame["data"]),
+            }
+        )
 
     return {
         "format": FORMAT_NAME,
@@ -382,7 +308,7 @@ def build_itemspec(frames, media_info):
         "item_type": "visual_frame",
         "total_items": len(items),
         "source_type": media_info["source_type"],
-        "items": items
+        "items": items,
     }
 
 
@@ -398,59 +324,30 @@ def build_manifest(media_info, itemspec):
         "source_type": media_info["source_type"],
         "item_count": itemspec["total_items"],
         "media_directory": "media/",
-        "metadata": [
-            "itemspec.json",
-            "mediainfo.json"
-        ],
-        "audio_included": False
+        "metadata": ["itemspec.json", "mediainfo.json"],
+        "audio_included": False,
     }
 
 
 def write_container(output_path, frames, media_info):
-    itemspec = build_itemspec(
-        frames,
-        media_info
-    )
+    itemspec = build_itemspec(frames, media_info)
 
-    manifest = build_manifest(
-        media_info,
-        itemspec
-    )
+    manifest = build_manifest(media_info, itemspec)
 
     with zipfile.ZipFile(
-        output_path,
-        mode="w",
-        compression=zipfile.ZIP_STORED,
-        allowZip64=True
+        output_path, mode="w", compression=zipfile.ZIP_STORED, allowZip64=True
     ) as archive:
+        archive.writestr("manifest.json", json_bytes(manifest))
 
-        archive.writestr(
-            "manifest.json",
-            json_bytes(manifest)
-        )
+        archive.writestr("itemspec.json", json_bytes(itemspec))
 
-        archive.writestr(
-            "itemspec.json",
-            json_bytes(itemspec)
-        )
-
-        archive.writestr(
-            "mediainfo.json",
-            json_bytes(media_info)
-        )
+        archive.writestr("mediainfo.json", json_bytes(media_info))
 
         for position, frame in enumerate(frames, start=1):
-            archive.writestr(
-                f"media/{frame['filename']}",
-                frame["data"]
-            )
+            archive.writestr(f"media/{frame['filename']}", frame["data"])
 
             if position % 100 == 0:
-                print(
-                    f"\rWriting container: {position}/{len(frames)}",
-                    end="",
-                    flush=True
-                )
+                print(f"\rWriting container: {position}/{len(frames)}", end="", flush=True)
 
     if len(frames) >= 100:
         print()
@@ -458,59 +355,36 @@ def write_container(output_path, frames, media_info):
 
 def verify_container(output_path, expected_frames):
     if not zipfile.is_zipfile(output_path):
-        raise RuntimeError(
-            "Output verification failed: invalid ZIP-based VSI container."
-        )
+        raise RuntimeError("Output verification failed: invalid ZIP-based VSI container.")
 
     with zipfile.ZipFile(output_path, "r") as archive:
         names = set(archive.namelist())
 
-        required = {
-            "manifest.json",
-            "itemspec.json",
-            "mediainfo.json"
-        }
+        required = {"manifest.json", "itemspec.json", "mediainfo.json"}
 
         missing = required - names
 
         if missing:
-            raise RuntimeError(
-                f"Container is missing required files: {missing}"
-            )
+            raise RuntimeError(f"Container is missing required files: {missing}")
 
-        manifest = json.loads(
-            archive.read("manifest.json")
-        )
+        manifest = json.loads(archive.read("manifest.json"))
 
-        itemspec = json.loads(
-            archive.read("itemspec.json")
-        )
+        itemspec = json.loads(archive.read("itemspec.json"))
 
         if manifest["format"] != FORMAT_NAME:
-            raise RuntimeError(
-                "Invalid VSI format identifier."
-            )
+            raise RuntimeError("Invalid VSI format identifier.")
 
         if itemspec["total_items"] != expected_frames:
-            raise RuntimeError(
-                "Frame count verification failed."
-            )
+            raise RuntimeError("Frame count verification failed.")
 
-        stored_frames = sum(
-            1 for name in names
-            if name.startswith("media/")
-        )
+        stored_frames = sum(1 for name in names if name.startswith("media/"))
 
         if stored_frames != expected_frames:
-            raise RuntimeError(
-                "Stored frame count verification failed."
-            )
+            raise RuntimeError("Stored frame count verification failed.")
 
         for item in itemspec["items"]:
             if item["path"] not in names:
-                raise RuntimeError(
-                    f"Missing media frame: {item['path']}"
-                )
+                raise RuntimeError(f"Missing media frame: {item['path']}")
 
 
 def print_summary(output_path, media_info, frames):
@@ -530,10 +404,7 @@ def print_summary(output_path, media_info, frames):
         print(f"FPS:          {media_info['fps']}")
         print(f"Duration:     {media_info['duration']:.3f}s")
     else:
-        print(
-            f"Resolution:   "
-            f"{frames[0]['width']}x{frames[0]['height']}"
-        )
+        print(f"Resolution:   {frames[0]['width']}x{frames[0]['height']}")
 
     print(f"Audio:        Not included")
     print(f"Container:    ZIP-based VSI")
@@ -552,10 +423,7 @@ def main():
     try:
         extension = validate_input(input_path)
 
-        validate_output(
-            output_path,
-            args.force
-        )
+        validate_output(output_path, args.force)
 
         print("VSI Encoder")
         print(f"Input:  {input_path}")
@@ -566,43 +434,24 @@ def main():
             frame = encode_image(input_path)
             frames = [frame]
 
-            media_info = build_image_metadata(
-                input_path,
-                frame
-            )
+            media_info = build_image_metadata(input_path, frame)
 
         elif extension in SUPPORTED_VIDEOS:
             video = encode_video(input_path)
             frames = video["frames"]
 
-            media_info = build_video_metadata(
-                input_path,
-                video
-            )
+            media_info = build_video_metadata(input_path, video)
 
         else:
-            raise ValueError(
-                "Unsupported input format."
-            )
+            raise ValueError("Unsupported input format.")
 
         print(f"Prepared {len(frames)} visual frame(s).")
 
-        write_container(
-            output_path,
-            frames,
-            media_info
-        )
+        write_container(output_path, frames, media_info)
 
-        verify_container(
-            output_path,
-            len(frames)
-        )
+        verify_container(output_path, len(frames))
 
-        print_summary(
-            output_path,
-            media_info,
-            frames
-        )
+        print_summary(output_path, media_info, frames)
 
         return 0
 
@@ -615,10 +464,7 @@ def main():
         return 130
 
     except Exception as error:
-        print(
-            f"\nVSI Encoder Error: {error}",
-            file=sys.stderr
-        )
+        print(f"\nVSI Encoder Error: {error}", file=sys.stderr)
 
         if output_path.exists():
             output_path.unlink()

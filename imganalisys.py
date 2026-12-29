@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """
 ImgAnalisys v0.1.0
@@ -77,8 +76,8 @@ VERSION_BANNER = f"""
 # TERMINAL OUTPUT
 # ============================================================
 
-class Terminal:
 
+class Terminal:
     RESET = "\033[0m"
     BOLD = "\033[1m"
     RED = "\033[91m"
@@ -132,6 +131,7 @@ class Terminal:
 # GENERAL UTILITIES
 # ============================================================
 
+
 def get_file_size(path):
     return os.path.getsize(path)
 
@@ -162,9 +162,7 @@ def validate_file(path):
     extension = path.suffix.lower()
 
     if extension not in SUPPORTED_FORMATS:
-        raise ValueError(
-            f"Unsupported format: {extension or 'unknown'}"
-        )
+        raise ValueError(f"Unsupported format: {extension or 'unknown'}")
 
     return path
 
@@ -192,8 +190,8 @@ def safe_input(message):
 # IMAGE LOADING ENGINE
 # ============================================================
 
-class ImageLoader:
 
+class ImageLoader:
     @staticmethod
     def load(path):
         path = validate_file(path)
@@ -226,15 +224,9 @@ class ImageLoader:
             return image
 
         if image.shape[2] == 4:
-            return cv2.cvtColor(
-                image,
-                cv2.COLOR_BGRA2GRAY
-            )
+            return cv2.cvtColor(image, cv2.COLOR_BGRA2GRAY)
 
-        return cv2.cvtColor(
-            image,
-            cv2.COLOR_BGR2GRAY
-        )
+        return cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
 
     @staticmethod
     def resize(image, width=None, height=None):
@@ -251,19 +243,15 @@ class ImageLoader:
             ratio = height / original_height
             width = int(original_width * ratio)
 
-        return cv2.resize(
-            image,
-            (int(width), int(height)),
-            interpolation=cv2.INTER_AREA
-        )
+        return cv2.resize(image, (int(width), int(height)), interpolation=cv2.INTER_AREA)
 
 
 # ============================================================
 # VIDEO LOADING ENGINE
 # ============================================================
 
-class VideoLoader:
 
+class VideoLoader:
     def __init__(self, path):
         self.path = validate_file(path)
 
@@ -276,17 +264,11 @@ class VideoLoader:
             raise RuntimeError("Could not open video.")
 
         self.fps = self.capture.get(cv2.CAP_PROP_FPS)
-        self.frame_count = int(
-            self.capture.get(cv2.CAP_PROP_FRAME_COUNT)
-        )
+        self.frame_count = int(self.capture.get(cv2.CAP_PROP_FRAME_COUNT))
 
-        self.width = int(
-            self.capture.get(cv2.CAP_PROP_FRAME_WIDTH)
-        )
+        self.width = int(self.capture.get(cv2.CAP_PROP_FRAME_WIDTH))
 
-        self.height = int(
-            self.capture.get(cv2.CAP_PROP_FRAME_HEIGHT)
-        )
+        self.height = int(self.capture.get(cv2.CAP_PROP_FRAME_HEIGHT))
 
     def duration(self):
         if self.fps <= 0:
@@ -295,10 +277,7 @@ class VideoLoader:
         return self.frame_count / self.fps
 
     def get_frame(self, frame_number):
-        self.capture.set(
-            cv2.CAP_PROP_POS_FRAMES,
-            frame_number
-        )
+        self.capture.set(cv2.CAP_PROP_POS_FRAMES, frame_number)
 
         success, frame = self.capture.read()
 
@@ -307,8 +286,7 @@ class VideoLoader:
 
         return frame
 
-    def sampled_frames(self, step=DEFAULT_FRAME_STEP,
-                       maximum=DEFAULT_MAX_FRAMES):
+    def sampled_frames(self, step=DEFAULT_FRAME_STEP, maximum=DEFAULT_MAX_FRAMES):
 
         if step < 1:
             raise ValueError("Frame step must be at least 1.")
@@ -322,10 +300,7 @@ class VideoLoader:
             frame = self.get_frame(frame_number)
 
             if frame is not None:
-                timestamp_seconds = (
-                    frame_number / self.fps
-                    if self.fps > 0 else 0
-                )
+                timestamp_seconds = frame_number / self.fps if self.fps > 0 else 0
 
                 yield frame_number, timestamp_seconds, frame
                 count += 1
@@ -345,8 +320,8 @@ class VideoLoader:
 # METADATA ENGINE
 # ============================================================
 
-class MetadataEngine:
 
+class MetadataEngine:
     @staticmethod
     def image_info(path):
         image = ImageLoader.load(path)
@@ -363,9 +338,7 @@ class MetadataEngine:
             "shape": list(image.shape),
             "dtype": str(image.dtype),
             "file_size": get_file_size(path),
-            "file_size_formatted": format_bytes(
-                get_file_size(path)
-            ),
+            "file_size_formatted": format_bytes(get_file_size(path)),
         }
 
         return info
@@ -373,7 +346,6 @@ class MetadataEngine:
     @staticmethod
     def video_info(path):
         with VideoLoader(path) as video:
-
             duration = video.duration()
 
             return {
@@ -384,13 +356,9 @@ class MetadataEngine:
                 "fps": video.fps,
                 "frame_count": video.frame_count,
                 "duration_seconds": duration,
-                "duration_formatted": (
-                    f"{duration:.2f} seconds"
-                ),
+                "duration_formatted": (f"{duration:.2f} seconds"),
                 "file_size": get_file_size(path),
-                "file_size_formatted": format_bytes(
-                    get_file_size(path)
-                ),
+                "file_size_formatted": format_bytes(get_file_size(path)),
             }
 
     @staticmethod
@@ -398,10 +366,7 @@ class MetadataEngine:
         Terminal.title("MEDIA INFORMATION")
 
         for key, value in info.items():
-            print(
-                f"{Terminal.color(key.replace('_', ' ').title(), Terminal.CYAN):<35} "
-                f"{value}"
-            )
+            print(f"{Terminal.color(key.replace('_', ' ').title(), Terminal.CYAN):<35} {value}")
 
         Terminal.separator()
 
@@ -410,8 +375,8 @@ class MetadataEngine:
 # HEX ENGINE
 # ============================================================
 
-class HexEngine:
 
+class HexEngine:
     @staticmethod
     def read(path, limit=DEFAULT_HEX_LIMIT, offset=0):
         validate_file(path)
@@ -438,26 +403,15 @@ class HexEngine:
         lines = []
 
         for index in range(0, len(data), columns):
-            chunk = data[index:index + columns]
+            chunk = data[index : index + columns]
 
-            hexadecimal = " ".join(
-                f"{byte:02X}" for byte in chunk
-            )
+            hexadecimal = " ".join(f"{byte:02X}" for byte in chunk)
 
-            ascii_text = "".join(
-                chr(byte)
-                if 32 <= byte <= 126
-                else "."
-                for byte in chunk
-            )
+            ascii_text = "".join(chr(byte) if 32 <= byte <= 126 else "." for byte in chunk)
 
             offset = start_offset + index
 
-            lines.append(
-                f"{offset:08X}  "
-                f"{hexadecimal:<{columns * 3}} "
-                f"|{ascii_text}|"
-            )
+            lines.append(f"{offset:08X}  {hexadecimal:<{columns * 3}} |{ascii_text}|")
 
         return "\n".join(lines)
 
@@ -473,20 +427,12 @@ class HexEngine:
 
         print()
 
-        print(
-            HexEngine.hexdump(
-                data,
-                start_offset=offset
-            )
-        )
+        print(HexEngine.hexdump(data, start_offset=offset))
 
         print()
 
         if limit and len(data) == limit:
-            Terminal.warning(
-                "Output is limited. Increase --hex-limit "
-                "to inspect more bytes."
-            )
+            Terminal.warning("Output is limited. Increase --hex-limit to inspect more bytes.")
 
         return data
 
@@ -495,11 +441,10 @@ class HexEngine:
 # ASCII CONVERSION ENGINE
 # ============================================================
 
-class ASCIIEngine:
 
+class ASCIIEngine:
     @staticmethod
-    def convert(image, width=DEFAULT_ASCII_WIDTH,
-                invert=False, ramp=ASCII_RAMP):
+    def convert(image, width=DEFAULT_ASCII_WIDTH, invert=False, ramp=ASCII_RAMP):
 
         if width < 1:
             raise ValueError("ASCII width must be positive.")
@@ -513,58 +458,35 @@ class ASCIIEngine:
 
         ratio = height / original_width
 
-        output_height = max(
-            1,
-            int(width * ratio * 0.48)
-        )
+        output_height = max(1, int(width * ratio * 0.48))
 
-        resized = cv2.resize(
-            grayscale,
-            (width, output_height),
-            interpolation=cv2.INTER_AREA
-        )
+        resized = cv2.resize(grayscale, (width, output_height), interpolation=cv2.INTER_AREA)
 
         if invert:
             resized = 255 - resized
 
         values = resized.astype(np.float32)
 
-        indexes = (
-            values * (len(ramp) - 1) / 255
-        ).astype(np.int32)
+        indexes = (values * (len(ramp) - 1) / 255).astype(np.int32)
 
         lines = []
 
         for row in indexes:
-            lines.append(
-                "".join(ramp[index] for index in row)
-            )
+            lines.append("".join(ramp[index] for index in row))
 
         return "\n".join(lines)
 
     @staticmethod
-    def print_ascii(image, width=DEFAULT_ASCII_WIDTH,
-                    invert=False):
+    def print_ascii(image, width=DEFAULT_ASCII_WIDTH, invert=False):
 
         Terminal.title("ASCII IMAGE")
 
-        print(
-            ASCIIEngine.convert(
-                image,
-                width=width,
-                invert=invert
-            )
-        )
+        print(ASCIIEngine.convert(image, width=width, invert=invert))
 
     @staticmethod
-    def save_ascii(image, output, width=DEFAULT_ASCII_WIDTH,
-                   invert=False):
+    def save_ascii(image, output, width=DEFAULT_ASCII_WIDTH, invert=False):
 
-        result = ASCIIEngine.convert(
-            image,
-            width=width,
-            invert=invert
-        )
+        result = ASCIIEngine.convert(image, width=width, invert=invert)
 
         with open(output, "w", encoding="utf-8") as file:
             file.write(result)
@@ -576,8 +498,8 @@ class ASCIIEngine:
 # OCR ENGINE
 # ============================================================
 
-class OCREngine:
 
+class OCREngine:
     @staticmethod
     def available():
         return shutil.which("tesseract") is not None
@@ -588,8 +510,7 @@ class OCREngine:
 
         if executable is None:
             raise RuntimeError(
-                "Tesseract OCR is not available. "
-                "OCR requires an installed Tesseract executable."
+                "Tesseract OCR is not available. OCR requires an installed Tesseract executable."
             )
 
         if len(image.shape) == 2:
@@ -597,16 +518,9 @@ class OCREngine:
         else:
             prepared = ImageLoader.grayscale(image)
 
-        prepared = cv2.GaussianBlur(
-            prepared,
-            (3, 3),
-            0
-        )
+        prepared = cv2.GaussianBlur(prepared, (3, 3), 0)
 
-        success, encoded = cv2.imencode(
-            ".png",
-            prepared
-        )
+        success, encoded = cv2.imencode(".png", prepared)
 
         if not success:
             raise RuntimeError("Could not encode image for OCR.")
@@ -624,23 +538,15 @@ class OCREngine:
             input=encoded.tobytes(),
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            timeout=120
+            timeout=120,
         )
 
         if process.returncode != 0:
-            error = process.stderr.decode(
-                "utf-8",
-                errors="replace"
-            )
+            error = process.stderr.decode("utf-8", errors="replace")
 
-            raise RuntimeError(
-                f"Tesseract failed: {error.strip()}"
-            )
+            raise RuntimeError(f"Tesseract failed: {error.strip()}")
 
-        return process.stdout.decode(
-            "utf-8",
-            errors="replace"
-        )
+        return process.stdout.decode("utf-8", errors="replace")
 
     @staticmethod
     def print_text(text):
@@ -657,8 +563,8 @@ class OCREngine:
 # PIXEL INSPECTION ENGINE
 # ============================================================
 
-class PixelEngine:
 
+class PixelEngine:
     @staticmethod
     def inspect(image, x, y):
         height, width = image.shape[:2]
@@ -667,10 +573,7 @@ class PixelEngine:
             raise ValueError("Coordinates cannot be negative.")
 
         if x >= width or y >= height:
-            raise ValueError(
-                f"Coordinates outside image boundaries "
-                f"({width}x{height})."
-            )
+            raise ValueError(f"Coordinates outside image boundaries ({width}x{height}).")
 
         pixel = image[y, x]
 
@@ -700,8 +603,8 @@ class PixelEngine:
 # IMAGE STATISTICS ENGINE
 # ============================================================
 
-class StatisticsEngine:
 
+class StatisticsEngine:
     @staticmethod
     def analyze(image):
         grayscale = ImageLoader.grayscale(image)
@@ -711,16 +614,10 @@ class StatisticsEngine:
             "maximum": int(np.max(grayscale)),
             "mean": float(np.mean(grayscale)),
             "median": float(np.median(grayscale)),
-            "standard_deviation": float(
-                np.std(grayscale)
-            ),
-            "brightness": float(
-                np.mean(grayscale)
-            ),
+            "standard_deviation": float(np.std(grayscale)),
+            "brightness": float(np.mean(grayscale)),
             "pixel_count": int(grayscale.size),
-            "unique_values": int(
-                len(np.unique(grayscale))
-            ),
+            "unique_values": int(len(np.unique(grayscale))),
         }
 
     @staticmethod
@@ -740,48 +637,29 @@ class StatisticsEngine:
 # FRAME EXTRACTION ENGINE
 # ============================================================
 
-class FrameExtractor:
 
+class FrameExtractor:
     @staticmethod
-    def extract(path, output_directory,
-                step=DEFAULT_FRAME_STEP,
-                maximum=DEFAULT_MAX_FRAMES):
+    def extract(path, output_directory, step=DEFAULT_FRAME_STEP, maximum=DEFAULT_MAX_FRAMES):
 
         os.makedirs(output_directory, exist_ok=True)
 
         extracted = 0
 
         with VideoLoader(path) as video:
+            for frame_number, seconds, frame in video.sampled_frames(step, maximum):
+                filename = f"frame_{frame_number:08d}.jpg"
 
-            for frame_number, seconds, frame in (
-                video.sampled_frames(step, maximum)
-            ):
+                destination = os.path.join(output_directory, filename)
 
-                filename = (
-                    f"frame_{frame_number:08d}.jpg"
-                )
-
-                destination = os.path.join(
-                    output_directory,
-                    filename
-                )
-
-                success = cv2.imwrite(
-                    destination,
-                    frame
-                )
+                success = cv2.imwrite(destination, frame)
 
                 if success:
                     extracted += 1
 
-                    print(
-                        f"Extracted {filename} "
-                        f"at {seconds:.2f}s"
-                    )
+                    print(f"Extracted {filename} at {seconds:.2f}s")
 
-        Terminal.success(
-            f"Extracted {extracted} frames."
-        )
+        Terminal.success(f"Extracted {extracted} frames.")
 
         return extracted
 
@@ -790,64 +668,43 @@ class FrameExtractor:
 # VIDEO ANALYSIS OPERATIONS
 # ============================================================
 
+
 class VideoAnalyzer:
-
     @staticmethod
-    def ascii_video(path, width=DEFAULT_ASCII_WIDTH,
-                    step=DEFAULT_FRAME_STEP,
-                    maximum=DEFAULT_MAX_FRAMES):
+    def ascii_video(
+        path,
+        width=DEFAULT_ASCII_WIDTH,
+        step=DEFAULT_FRAME_STEP,
+        maximum=DEFAULT_MAX_FRAMES,
+    ):
 
         with VideoLoader(path) as video:
+            for frame_number, seconds, frame in video.sampled_frames(step, maximum):
+                Terminal.title(f"FRAME {frame_number} | {seconds:.2f}s")
 
-            for frame_number, seconds, frame in (
-                video.sampled_frames(step, maximum)
-            ):
-
-                Terminal.title(
-                    f"FRAME {frame_number} | {seconds:.2f}s"
-                )
-
-                print(
-                    ASCIIEngine.convert(
-                        frame,
-                        width=width
-                    )
-                )
+                print(ASCIIEngine.convert(frame, width=width))
 
     @staticmethod
-    def ocr_video(path, language="eng",
-                  step=DEFAULT_FRAME_STEP,
-                  maximum=DEFAULT_MAX_FRAMES):
+    def ocr_video(path, language="eng", step=DEFAULT_FRAME_STEP, maximum=DEFAULT_MAX_FRAMES):
 
         with VideoLoader(path) as video:
+            for frame_number, seconds, frame in video.sampled_frames(step, maximum):
+                Terminal.title(f"OCR FRAME {frame_number} | {seconds:.2f}s")
 
-            for frame_number, seconds, frame in (
-                video.sampled_frames(step, maximum)
-            ):
-
-                Terminal.title(
-                    f"OCR FRAME {frame_number} | {seconds:.2f}s"
-                )
-
-                text = OCREngine.recognize(
-                    frame,
-                    language
-                )
+                text = OCREngine.recognize(frame, language)
 
                 if text.strip():
                     print(text)
                 else:
-                    Terminal.warning(
-                        "No text detected in this frame."
-                    )
+                    Terminal.warning("No text detected in this frame.")
 
 
 # ============================================================
 # ANALYSIS DISPATCHER
 # ============================================================
 
-class AnalysisEngine:
 
+class AnalysisEngine:
     @staticmethod
     def run(path, operation, args):
         path = validate_file(path)
@@ -864,40 +721,27 @@ class AnalysisEngine:
             MetadataEngine.print_info(info)
 
         elif operation == "hex":
-            HexEngine.inspect(
-                path,
-                limit=args.hex_limit,
-                offset=args.offset
-            )
+            HexEngine.inspect(path, limit=args.hex_limit, offset=args.offset)
 
         elif operation == "ascii":
-
             if is_image(path):
                 image = ImageLoader.load(path)
 
-                ASCIIEngine.print_ascii(
-                    image,
-                    width=args.width,
-                    invert=args.invert
-                )
+                ASCIIEngine.print_ascii(image, width=args.width, invert=args.invert)
 
             else:
                 VideoAnalyzer.ascii_video(
                     path,
                     width=args.width,
                     step=args.frame_step,
-                    maximum=args.max_frames
+                    maximum=args.max_frames,
                 )
 
         elif operation == "text":
-
             if is_image(path):
                 image = ImageLoader.load(path)
 
-                text = OCREngine.recognize(
-                    image,
-                    language=args.language
-                )
+                text = OCREngine.recognize(image, language=args.language)
 
                 OCREngine.print_text(text)
 
@@ -906,60 +750,40 @@ class AnalysisEngine:
                     path,
                     language=args.language,
                     step=args.frame_step,
-                    maximum=args.max_frames
+                    maximum=args.max_frames,
                 )
 
         elif operation == "stats":
-
             if not is_image(path):
-                raise ValueError(
-                    "Statistics currently support images only."
-                )
+                raise ValueError("Statistics currently support images only.")
 
             image = ImageLoader.load(path)
             StatisticsEngine.print_statistics(image)
 
         elif operation == "pixel":
-
             if not is_image(path):
-                raise ValueError(
-                    "Pixel inspection currently supports images only."
-                )
+                raise ValueError("Pixel inspection currently supports images only.")
 
             image = ImageLoader.load(path)
 
-            PixelEngine.print_pixel(
-                image,
-                args.x,
-                args.y
-            )
+            PixelEngine.print_pixel(image, args.x, args.y)
 
         elif operation == "frames":
-
             if not is_video(path):
-                raise ValueError(
-                    "Frame extraction requires an MP4 file."
-                )
+                raise ValueError("Frame extraction requires an MP4 file.")
 
-            FrameExtractor.extract(
-                path,
-                args.output,
-                step=args.frame_step,
-                maximum=args.max_frames
-            )
+            FrameExtractor.extract(path, args.output, step=args.frame_step, maximum=args.max_frames)
 
         else:
-            raise ValueError(
-                f"Unknown operation: {operation}"
-            )
+            raise ValueError(f"Unknown operation: {operation}")
 
 
 # ============================================================
 # INTERACTIVE TERMINAL
 # ============================================================
 
-class InteractiveInterface:
 
+class InteractiveInterface:
     MENU = [
         "Image or video information",
         "Image-to-text OCR",
@@ -988,10 +812,7 @@ class InteractiveInterface:
     def choose_operation():
         Terminal.title("IMGANALISYS INTERACTIVE MODE")
 
-        for index, item in enumerate(
-            InteractiveInterface.MENU,
-            start=1
-        ):
+        for index, item in enumerate(InteractiveInterface.MENU, start=1):
             print(f"  [{index}] {item}")
 
         Terminal.separator()
@@ -1003,9 +824,7 @@ class InteractiveInterface:
 
         choice = int(choice)
 
-        if choice < 1 or choice > len(
-            InteractiveInterface.MENU
-        ):
+        if choice < 1 or choice > len(InteractiveInterface.MENU):
             return None
 
         return choice
@@ -1013,7 +832,6 @@ class InteractiveInterface:
     @staticmethod
     def execute():
         while True:
-
             choice = InteractiveInterface.choose_operation()
 
             if choice == 8:
@@ -1031,7 +849,6 @@ class InteractiveInterface:
                 continue
 
             try:
-
                 if choice == 1:
                     operation = "info"
 
@@ -1079,18 +896,12 @@ class InteractiveInterface:
                     arguments.y = int(y)
 
                 if operation == "frames":
-                    output = safe_input(
-                        "Output directory [extracted_frames]: "
-                    )
+                    output = safe_input("Output directory [extracted_frames]: ")
 
                     if output:
                         arguments.output = output
 
-                AnalysisEngine.run(
-                    path,
-                    operation,
-                    arguments
-                )
+                AnalysisEngine.run(path, operation, arguments)
 
             except KeyboardInterrupt:
                 Terminal.warning("Operation interrupted.")
@@ -1104,6 +915,7 @@ class InteractiveInterface:
 # ============================================================
 # COMMAND-LINE ARGUMENTS
 # ============================================================
+
 
 def create_parser():
     parser = argparse.ArgumentParser(
@@ -1132,131 +944,75 @@ def create_parser():
           python3 imganalisys.py --frames video.mp4 --output frames
 
           python3 imganalisys.py --interactive
-        """)
+        """),
     )
 
     operations = parser.add_mutually_exclusive_group()
 
-    operations.add_argument(
-        "--info",
-        metavar="FILE",
-        help="Display media information."
-    )
+    operations.add_argument("--info", metavar="FILE", help="Display media information.")
+
+    operations.add_argument("--text", metavar="FILE", help="Extract text using OCR.")
+
+    operations.add_argument("--hex", metavar="FILE", help="Inspect file bytes in hexadecimal.")
 
     operations.add_argument(
-        "--text",
-        metavar="FILE",
-        help="Extract text using OCR."
+        "--ascii", metavar="FILE", help="Convert images or video frames to ASCII."
     )
 
-    operations.add_argument(
-        "--hex",
-        metavar="FILE",
-        help="Inspect file bytes in hexadecimal."
-    )
+    operations.add_argument("--stats", metavar="FILE", help="Analyze image statistics.")
+
+    operations.add_argument("--pixel", metavar="FILE", help="Inspect a pixel at X and Y.")
+
+    operations.add_argument("--frames", metavar="FILE", help="Extract sampled frames from an MP4.")
 
     operations.add_argument(
-        "--ascii",
-        metavar="FILE",
-        help="Convert images or video frames to ASCII."
-    )
-
-    operations.add_argument(
-        "--stats",
-        metavar="FILE",
-        help="Analyze image statistics."
-    )
-
-    operations.add_argument(
-        "--pixel",
-        metavar="FILE",
-        help="Inspect a pixel at X and Y."
-    )
-
-    operations.add_argument(
-        "--frames",
-        metavar="FILE",
-        help="Extract sampled frames from an MP4."
-    )
-
-    operations.add_argument(
-        "--interactive",
-        action="store_true",
-        help="Launch interactive terminal mode."
+        "--interactive", action="store_true", help="Launch interactive terminal mode."
     )
 
     parser.add_argument(
-        "--width",
-        type=int,
-        default=DEFAULT_ASCII_WIDTH,
-        help="ASCII output width."
+        "--width", type=int, default=DEFAULT_ASCII_WIDTH, help="ASCII output width."
     )
 
-    parser.add_argument(
-        "--invert",
-        action="store_true",
-        help="Invert ASCII brightness."
-    )
+    parser.add_argument("--invert", action="store_true", help="Invert ASCII brightness.")
 
     parser.add_argument(
         "--hex-limit",
         type=int,
         default=DEFAULT_HEX_LIMIT,
-        help="Maximum HEX bytes. Use 0 for unlimited."
+        help="Maximum HEX bytes. Use 0 for unlimited.",
     )
 
     parser.add_argument(
-        "--offset",
-        type=int,
-        default=0,
-        help="Starting byte offset for HEX inspection."
+        "--offset", type=int, default=0, help="Starting byte offset for HEX inspection."
     )
 
     parser.add_argument(
         "--frame-step",
         type=int,
         default=DEFAULT_FRAME_STEP,
-        help="Number of video frames between samples."
+        help="Number of video frames between samples.",
     )
 
     parser.add_argument(
         "--max-frames",
         type=int,
         default=DEFAULT_MAX_FRAMES,
-        help="Maximum sampled video frames. Use 0 for all."
+        help="Maximum sampled video frames. Use 0 for all.",
     )
 
-    parser.add_argument(
-        "--language",
-        default="eng",
-        help="Tesseract OCR language."
-    )
+    parser.add_argument("--language", default="eng", help="Tesseract OCR language.")
 
-    parser.add_argument(
-        "--x",
-        type=int,
-        default=0,
-        help="Pixel X coordinate."
-    )
+    parser.add_argument("--x", type=int, default=0, help="Pixel X coordinate.")
 
-    parser.add_argument(
-        "--y",
-        type=int,
-        default=0,
-        help="Pixel Y coordinate."
-    )
+    parser.add_argument("--y", type=int, default=0, help="Pixel Y coordinate.")
 
     parser.add_argument(
         "--output",
         default="extracted_frames",
-        help="Frame extraction output directory."
+        help="Frame extraction output directory.",
     )
 
-    parser.add_argument(
-        "--version",
-        action="version",
-        version=f"{APP_NAME} {APP_VERSION}"
-    )
+    parser.add_argument("--version", action="version", version=f"{APP_NAME} {APP_VERSION}")
 
     return parser
 
@@ -1265,13 +1021,9 @@ def create_parser():
 # APPLICATION ENTRY POINT
 # ============================================================
 
+
 def main():
-    print(
-        Terminal.color(
-            VERSION_BANNER,
-            Terminal.CYAN
-        )
-    )
+    print(Terminal.color(VERSION_BANNER, Terminal.CYAN))
 
     parser = create_parser()
     args = parser.parse_args()
@@ -1304,11 +1056,7 @@ def main():
         return 0
 
     try:
-        AnalysisEngine.run(
-            path,
-            operation,
-            args
-        )
+        AnalysisEngine.run(path, operation, args)
 
         return 0
 

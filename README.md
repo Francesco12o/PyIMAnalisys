@@ -45,7 +45,7 @@ Instead of relying on external cloud AI services, PyIMAnalisys can use a locally
 
 The goal is simple:
 
-> Make local model image analysis accessible through a light-medium, self-hosted Python toolkit that runs on you CLI.
+> Make local model image analysis accessible through a light-medium, self-hosted Python toolkit that runs on your CLI.
 
 When i was  coding this app (i did only some of the python coding, while AI did the whole Job):
 > it was a simple vision.py that kept failing over and Over , while ONE single image succeeded, and it was only object tracking

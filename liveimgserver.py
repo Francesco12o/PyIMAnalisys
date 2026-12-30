@@ -723,7 +723,7 @@ class ModelManager:
         if not path.exists():
             raise FileNotFoundError(str(path))
 
-        self.hand_net = cv2.dnn.readNetFromONNX(str(path), engine=cv2.dnn.ENGINE_CLASSIC)
+        self.hand_net = cv2.dnn.readNetFromONNX(str(path))
 
         self.hand_output_names = self.hand_net.getUnconnectedOutLayersNames()
 
